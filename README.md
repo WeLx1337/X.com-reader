@@ -1,4 +1,6 @@
-# Cadence Reader
+# X Reader
+
+**Live App:** https://xreader-app.pages.dev
 
 A calm, modern web app that scrapes public **X.com** posts & X Articles (no X login required) and turns them into a relaxing reading & voice-listening experience with saved accounts and reading journeys.
 

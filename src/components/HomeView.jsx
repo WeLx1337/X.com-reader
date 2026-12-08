@@ -250,6 +250,44 @@ export default function HomeView({
           </div>
         </section>
       )}
+
+      <section className="seo-faq" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" className="seo-faq-title">
+          About X Reader
+        </h2>
+        <div className="seo-faq-list">
+          <details className="seo-faq-item">
+            <summary>How do I read X.com articles without logging in?</summary>
+            <p>
+              Copy any public X.com post or article link, paste it into X Reader above, and click
+              Start Journey. X Reader extracts the full article text and images into a clean
+              reading view without requiring an X login.
+            </p>
+          </details>
+          <details className="seo-faq-item">
+            <summary>Can I listen to X.com articles with voice narration?</summary>
+            <p>
+              Yes. Switch to Listen mode inside any article to hear it read aloud with synchronized
+              spotlight highlighting, automatic language detection, and adjustable playback speed.
+            </p>
+          </details>
+          <details className="seo-faq-item">
+            <summary>Is X Reader free to use?</summary>
+            <p>
+              Yes. X Reader is completely free to use for reading public X posts and articles,
+              listening in voice mode, and saving your reading journey.
+            </p>
+          </details>
+          <details className="seo-faq-item">
+            <summary>How do I share a clean reader link for an X post?</summary>
+            <p>
+              Click the Share button inside any opened article, or replace <code>x.com</code> with{' '}
+              <code>xreader-app.pages.dev</code> in any public X status URL to open it directly in
+              reader mode.
+            </p>
+          </details>
+        </div>
+      </section>
     </div>
   );
 }

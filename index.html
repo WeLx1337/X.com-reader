@@ -3,7 +3,109 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>X Reader — Relaxed X.com Article Reader</title>
+    <title>X Reader — Free X.com Article &amp; Post Reader (No Login Required)</title>
+    <meta
+      name="description"
+      content="Read X.com articles and long posts in a calm, distraction-free reader mode with voice narration—no X login required. Save progress and share clean reader links."
+    />
+    <meta
+      name="keywords"
+      content="X Reader, X.com article reader, read X articles without login, Twitter article reader, X post reader mode, X thread reader, voice reader for X, distraction-free X reader"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#0d1412" />
+    <link rel="canonical" href="https://xreader-app.pages.dev/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="X Reader" />
+    <meta property="og:url" content="https://xreader-app.pages.dev/" />
+    <meta property="og:title" content="X Reader — Free X.com Article &amp; Post Reader (No Login Required)" />
+    <meta
+      property="og:description"
+      content="Paste any public X.com post or article link and read or listen in a calm, distraction-free interface with saved reading progress."
+    />
+    <meta property="og:image" content="https://xreader-app.pages.dev/favicon.svg" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="X Reader — Free X.com Article &amp; Post Reader" />
+    <meta
+      name="twitter:description"
+      content="Read X.com articles and long posts in a calm reader mode with voice narration—no X login required."
+    />
+    <meta name="twitter:image" content="https://xreader-app.pages.dev/favicon.svg" />
+
+    <!-- Structured Data (WebApplication + FAQPage) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "X Reader",
+            "alternateName": "X.com Article Reader",
+            "url": "https://xreader-app.pages.dev/",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web",
+            "browserRequirements": "Requires JavaScript",
+            "description": "A calm, distraction-free web app for reading and listening to public X.com posts and long-form X Articles without needing an X login.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "featureList": [
+              "Read public X.com posts and X Articles without an X login",
+              "Distraction-free editorial reader mode with ambient themes",
+              "Spotify-lyrics-style voice narration with auto language detection",
+              "Zoomable high-resolution image viewer up to 600%",
+              "Automatic reading progress sync and shareable clean links"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I read X.com articles without logging in?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Copy any public X.com post or article link, paste it into X Reader, and click Start Journey. X Reader extracts the full article text and images into a clean reading view without requiring an X login."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I listen to X.com articles with voice narration?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Switch to Listen mode inside any article to hear it read aloud with synchronized spotlight highlighting, automatic language detection, and adjustable playback speed."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is X Reader free to use?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. X Reader is completely free to use for reading public X posts and articles, listening in voice mode, and saving your reading journey."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I share a clean reader link for an X post?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Click the Share button inside any opened article, or replace x.com with xreader-app.pages.dev in any public X status URL to open it directly in reader mode."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,7 +114,22 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main style="max-width:760px;margin:48px auto;padding:0 24px;font-family:system-ui,sans-serif;color:#e6edea;background:#0d1412;">
+        <h1>X Reader — Calm X.com Article &amp; Post Reader</h1>
+        <p>
+          Paste any public X.com post or long-form X Article link to read in a calm, distraction-free
+          editorial view or listen with synchronized voice narration—no X login required.
+        </p>
+        <h2>Features</h2>
+        <ul>
+          <li>Read public X.com posts and X Articles without signing in to X</li>
+          <li>Voice Reader Mode with automatic language detection and spotlight highlighting</li>
+          <li>Adaptive ambient themes, serif and sans typography, and zoomable image viewer</li>
+          <li>Save your reading journey and share clean reader links</li>
+        </ul>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

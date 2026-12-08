@@ -1,0 +1,16 @@
+{
+  "name": "X Reader — Calm X.com Article & Post Reader",
+  "short_name": "X Reader",
+  "description": "Read X.com articles and long posts in a calm, distraction-free reader mode with voice narration—no X login required.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1412",
+  "theme_color": "#0d1412",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
