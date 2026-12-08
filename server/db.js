@@ -64,4 +64,19 @@ db.exec(`
     ON articles(user_id, updated_at DESC);
 `);
 
+// Safe migration for existing local databases to support Sign in with X
+const userColumns = new Set(
+  db.prepare('PRAGMA table_info(users)').all().map((col) => col.name)
+);
+if (!userColumns.has('x_id')) {
+  db.exec('ALTER TABLE users ADD COLUMN x_id TEXT');
+}
+if (!userColumns.has('x_username')) {
+  db.exec('ALTER TABLE users ADD COLUMN x_username TEXT');
+}
+if (!userColumns.has('x_avatar')) {
+  db.exec('ALTER TABLE users ADD COLUMN x_avatar TEXT');
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_x_id ON users(x_id)');
+
 export default db;

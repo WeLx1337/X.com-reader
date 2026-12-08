@@ -1,0 +1,4 @@
+ALTER TABLE users ADD COLUMN x_id TEXT;
+ALTER TABLE users ADD COLUMN x_username TEXT;
+ALTER TABLE users ADD COLUMN x_avatar TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_x_id ON users(x_id);

@@ -14,10 +14,21 @@ const EMPTY_STATS = {
   totalMinutesSpent: 0,
 };
 
+const AUTH_ERROR_MESSAGES = {
+  x_not_configured:
+    'Sign in with X is not configured yet. Add X_CLIENT_ID to your Cloudflare Pages secrets.',
+  x_denied: 'X sign-in was cancelled. You can try again anytime.',
+  x_invalid_state: 'X sign-in session expired. Please try again.',
+  x_token_failed: 'Could not complete X authentication. Please check your X OAuth app settings.',
+  x_profile_failed: 'Could not load your X profile. Please try again.',
+};
+
 export default function App() {
   const [user, setUser] = useState(null);
+  const [xAuthEnabled, setXAuthEnabled] = useState(true);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [authModalMode, setAuthModalMode] = useState(null);
+  const [authModalError, setAuthModalError] = useState('');
 
   const [theme, setTheme] = useState(
     () => localStorage.getItem('cadence_theme') || 'midnight-moss'
@@ -49,9 +60,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authErr = params.get('auth_error');
+    if (authErr) {
+      setAuthModalError(
+        AUTH_ERROR_MESSAGES[authErr] || 'Could not sign in with X. Please try again.'
+      );
+      setAuthModalMode('login');
+      params.delete('auth_error');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, []);
+
+  useEffect(() => {
     (async () => {
       try {
-        const { user: me } = await api.me();
+        const data = await api.me();
+        const me = data?.user || null;
+        if (typeof data?.xAuthEnabled === 'boolean') {
+          setXAuthEnabled(data.xAuthEnabled);
+        }
         if (me) {
           setUser(me);
           if (me.theme) setTheme(me.theme);
@@ -248,9 +278,17 @@ export default function App() {
                 <>
                   <div
                     className="btn"
-                    style={{ cursor: 'default', padding: '8px 14px', fontSize: '0.84rem' }}
+                    style={{ cursor: 'default', padding: '6px 14px', fontSize: '0.84rem' }}
                   >
-                    <User size={15} />
+                    {user.xAvatar ? (
+                      <img
+                        src={`/api/image-proxy?url=${encodeURIComponent(user.xAvatar)}`}
+                        alt={user.displayName}
+                        className="user-avatar-chip"
+                      />
+                    ) : (
+                      <User size={15} />
+                    )}
                     <span>{user.displayName}</span>
                   </div>
                   <button
@@ -321,8 +359,16 @@ export default function App() {
         {authModalMode && (
           <AuthModal
             initialMode={authModalMode}
-            onClose={() => setAuthModalMode(null)}
-            onSuccess={handleAuthSuccess}
+            initialError={authModalError}
+            xAuthEnabled={xAuthEnabled}
+            onClose={() => {
+              setAuthModalMode(null);
+              setAuthModalError('');
+            }}
+            onSuccess={(nextUser) => {
+              setAuthModalError('');
+              handleAuthSuccess(nextUser);
+            }}
           />
         )}
       </div>

@@ -2,13 +2,35 @@ import React, { useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { api } from '../api.js';
 
-export default function AuthModal({ initialMode = 'register', onClose, onSuccess }) {
+function XLogo({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
+export default function AuthModal({
+  initialMode = 'register',
+  initialError = '',
+  xAuthEnabled = true,
+  onClose,
+  onSuccess,
+}) {
   const [mode, setMode] = useState(initialMode);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
+
+  function handleContinueWithX() {
+    if (!xAuthEnabled) {
+      setError('Sign in with X is not configured yet. Add X_CLIENT_ID to your Cloudflare Pages secrets.');
+      return;
+    }
+    window.location.href = '/api/auth/x';
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -47,6 +69,20 @@ export default function AuthModal({ initialMode = 'register', onClose, onSuccess
             ? 'Save your X.com reading journey, exact passage progress, and ambient theme preferences.'
             : 'Sign in to pick up your reading journey right where you left off.'}
         </p>
+
+        <button
+          type="button"
+          className="btn btn-x-oauth"
+          onClick={handleContinueWithX}
+          disabled={loading}
+        >
+          <XLogo size={15} />
+          Continue with X
+        </button>
+
+        <div className="oauth-divider">
+          <span>or continue with email</span>
+        </div>
 
         <form onSubmit={handleSubmit}>
           {mode === 'register' && (

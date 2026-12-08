@@ -56,6 +56,8 @@ export function sanitizeUser(row) {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
+    xUsername: row.x_username || null,
+    xAvatar: row.x_avatar || null,
     theme: row.theme,
     fontFamily: row.font_family,
     fontSize: row.font_size,

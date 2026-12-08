@@ -168,7 +168,132 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.get('/api/auth/me', (req, res) => {
-  return res.json({ user: req.user || null });
+  return res.json({
+    user: req.user || null,
+    xAuthEnabled: Boolean(process.env.X_CLIENT_ID),
+  });
+});
+
+app.get('/api/auth/x', (req, res) => {
+  const clientId = String(process.env.X_CLIENT_ID || '').trim();
+  if (!clientId) {
+    return res.redirect('/?auth_error=x_not_configured');
+  }
+
+  const state = crypto.randomBytes(16).toString('hex');
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto
+    .createHash('sha256')
+    .update(codeVerifier)
+    .digest('base64url');
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const redirectUri = `${origin}/api/auth/x/callback`;
+
+  const authUrl = new URL('https://x.com/i/oauth2/authorize');
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', redirectUri);
+  authUrl.searchParams.set('scope', 'users.read tweet.read');
+  authUrl.searchParams.set('state', state);
+  authUrl.searchParams.set('code_challenge', codeChallenge);
+  authUrl.searchParams.set('code_challenge_method', 'S256');
+
+  res.cookie('x_oauth_state', JSON.stringify({ state, codeVerifier }), {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/api/auth/x',
+    maxAge: 10 * 60 * 1000,
+  });
+  return res.redirect(authUrl.toString());
+});
+
+app.get('/api/auth/x/callback', async (req, res) => {
+  const redirectError = (code) => {
+    res.clearCookie('x_oauth_state', { path: '/api/auth/x' });
+    return res.redirect(`/?auth_error=${encodeURIComponent(code)}`);
+  };
+
+  const clientId = String(process.env.X_CLIENT_ID || '').trim();
+  const clientSecret = String(process.env.X_CLIENT_SECRET || '').trim();
+  if (!clientId) return redirectError('x_not_configured');
+  if (req.query?.error) return redirectError('x_denied');
+
+  const code = String(req.query?.code || '').trim();
+  const returnedState = String(req.query?.state || '').trim();
+  let stored = null;
+  try {
+    stored = JSON.parse(req.cookies?.x_oauth_state || 'null');
+  } catch {
+    stored = null;
+  }
+
+  if (!code || !returnedState || !stored || stored.state !== returnedState || !stored.codeVerifier) {
+    return redirectError('x_invalid_state');
+  }
+
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const redirectUri = `${origin}/api/auth/x/callback`;
+  const tokenHeaders = {
+    'Content-Type': 'application/x-www-form-urlencoded',
+  };
+  if (clientSecret) {
+    tokenHeaders.Authorization = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
+  }
+
+  try {
+    const tokenRes = await fetch('https://api.x.com/2/oauth2/token', {
+      method: 'POST',
+      headers: tokenHeaders,
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+        code_verifier: stored.codeVerifier,
+        client_id: clientId,
+      }).toString(),
+    });
+    if (!tokenRes.ok) return redirectError('x_token_failed');
+    const tokenData = await tokenRes.json();
+    const accessToken = tokenData?.access_token;
+    if (!accessToken) return redirectError('x_token_failed');
+
+    const meRes = await fetch(
+      'https://api.x.com/2/users/me?user.fields=profile_image_url,name,username',
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!meRes.ok) return redirectError('x_profile_failed');
+    const meData = await meRes.json();
+    const xUser = meData?.data;
+    if (!xUser?.id) return redirectError('x_profile_failed');
+
+    const xId = String(xUser.id);
+    const xUsername = String(xUser.username || '').trim();
+    const displayName = String(xUser.name || (xUsername ? `@${xUsername}` : 'X Reader')).trim();
+    const xAvatar = xUser.profile_image_url
+      ? String(xUser.profile_image_url).replace('_normal.', '_bigger.')
+      : null;
+
+    const existing = db.prepare('SELECT * FROM users WHERE x_id = ?').get(xId);
+    let userId;
+    if (existing) {
+      userId = existing.id;
+      db.prepare(
+        'UPDATE users SET display_name = ?, x_username = ?, x_avatar = ? WHERE id = ?'
+      ).run(displayName, xUsername || null, xAvatar, userId);
+    } else {
+      userId = crypto.randomUUID();
+      db.prepare(
+        'INSERT INTO users (id, email, display_name, password_hash, x_id, x_username, x_avatar) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      ).run(userId, `x_${xId}@x.local`, displayName, '', xId, xUsername || null, xAvatar);
+    }
+
+    const { token } = createSession(userId);
+    setSessionCookie(res, token);
+    res.clearCookie('x_oauth_state', { path: '/api/auth/x' });
+    return res.redirect('/');
+  } catch {
+    return redirectError('x_token_failed');
+  }
 });
 
 app.patch('/api/auth/preferences', requireUser, (req, res) => {

@@ -1,6 +1,7 @@
 import { scrapeXArticle } from '../server/scrapers/xScraper.js';
 
 const SESSION_COOKIE = 'cadence_session';
+const X_OAUTH_COOKIE = 'x_oauth_state';
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 // Simple per-isolate rate limiter for /api/scrape (protects your free quota)
@@ -29,6 +30,34 @@ function fromHex(hex) {
     bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   }
   return bytes;
+}
+
+function base64UrlEncode(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function sha256Base64Url(input) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(input)
+  );
+  return base64UrlEncode(new Uint8Array(digest));
+}
+
+function xOauthCookieHeader(value, isHttps, maxAge = 600) {
+  const parts = [
+    `${X_OAUTH_COOKIE}=${encodeURIComponent(value)}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    'Path=/api/auth/x',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isHttps) parts.push('Secure');
+  return parts.join('; ');
 }
 
 async function hashPassword(password) {
@@ -125,6 +154,8 @@ function sanitizeUser(row) {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
+    xUsername: row.x_username || null,
+    xAvatar: row.x_avatar || null,
     theme: row.theme,
     fontFamily: row.font_family,
     fontSize: row.font_size,
@@ -253,7 +284,151 @@ export default {
 
     // Auth endpoints
     if (pathname === '/api/auth/me' && method === 'GET') {
-      return json({ user });
+      return json({ user, xAuthEnabled: Boolean(env.X_CLIENT_ID) });
+    }
+
+    if (pathname === '/api/auth/x' && method === 'GET') {
+      const clientId = String(env.X_CLIENT_ID || '').trim();
+      if (!clientId) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: '/?auth_error=x_not_configured' },
+        });
+      }
+
+      const state = toHex(crypto.getRandomValues(new Uint8Array(16)));
+      const codeVerifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
+      const codeChallenge = await sha256Base64Url(codeVerifier);
+      const redirectUri = `${url.origin}/api/auth/x/callback`;
+
+      const authUrl = new URL('https://x.com/i/oauth2/authorize');
+      authUrl.searchParams.set('response_type', 'code');
+      authUrl.searchParams.set('client_id', clientId);
+      authUrl.searchParams.set('redirect_uri', redirectUri);
+      authUrl.searchParams.set('scope', 'users.read tweet.read');
+      authUrl.searchParams.set('state', state);
+      authUrl.searchParams.set('code_challenge', codeChallenge);
+      authUrl.searchParams.set('code_challenge_method', 'S256');
+
+      const cookiePayload = JSON.stringify({ state, codeVerifier });
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: authUrl.toString(),
+          'Set-Cookie': xOauthCookieHeader(cookiePayload, isHttps, 600),
+        },
+      });
+    }
+
+    if (pathname === '/api/auth/x/callback' && method === 'GET') {
+      const redirectError = (code) => {
+        const headers = new Headers();
+        headers.set('Location', `/?auth_error=${encodeURIComponent(code)}`);
+        headers.append('Set-Cookie', xOauthCookieHeader('', isHttps, 0));
+        return new Response(null, { status: 302, headers });
+      };
+
+      const clientId = String(env.X_CLIENT_ID || '').trim();
+      const clientSecret = String(env.X_CLIENT_SECRET || '').trim();
+      if (!clientId) return redirectError('x_not_configured');
+
+      if (url.searchParams.get('error')) {
+        return redirectError('x_denied');
+      }
+
+      const code = String(url.searchParams.get('code') || '').trim();
+      const returnedState = String(url.searchParams.get('state') || '').trim();
+      const cookies = parseCookies(request);
+      let stored = null;
+      try {
+        stored = JSON.parse(cookies[X_OAUTH_COOKIE] || 'null');
+      } catch {
+        stored = null;
+      }
+
+      if (!code || !returnedState || !stored || stored.state !== returnedState || !stored.codeVerifier) {
+        return redirectError('x_invalid_state');
+      }
+
+      const redirectUri = `${url.origin}/api/auth/x/callback`;
+      const tokenHeaders = {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      };
+      if (clientSecret) {
+        tokenHeaders.Authorization = `Basic ${btoa(`${clientId}:${clientSecret}`)}`;
+      }
+
+      const tokenBody = new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+        code_verifier: stored.codeVerifier,
+        client_id: clientId,
+      });
+
+      const tokenRes = await fetch('https://api.x.com/2/oauth2/token', {
+        method: 'POST',
+        headers: tokenHeaders,
+        body: tokenBody.toString(),
+      });
+      if (!tokenRes.ok) {
+        return redirectError('x_token_failed');
+      }
+      const tokenData = await tokenRes.json().catch(() => null);
+      const accessToken = tokenData?.access_token;
+      if (!accessToken) {
+        return redirectError('x_token_failed');
+      }
+
+      const meRes = await fetch(
+        'https://api.x.com/2/users/me?user.fields=profile_image_url,name,username',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      );
+      if (!meRes.ok) {
+        return redirectError('x_profile_failed');
+      }
+      const meData = await meRes.json().catch(() => null);
+      const xUser = meData?.data;
+      if (!xUser?.id) {
+        return redirectError('x_profile_failed');
+      }
+
+      const xId = String(xUser.id);
+      const xUsername = String(xUser.username || '').trim();
+      const displayName = String(xUser.name || (xUsername ? `@${xUsername}` : 'X Reader')).trim();
+      const xAvatar = xUser.profile_image_url
+        ? String(xUser.profile_image_url).replace('_normal.', '_bigger.')
+        : null;
+
+      let existing = await env.DB.prepare('SELECT * FROM users WHERE x_id = ?')
+        .bind(xId)
+        .first();
+      let userId;
+      if (existing) {
+        userId = existing.id;
+        await env.DB.prepare(
+          'UPDATE users SET display_name = ?, x_username = ?, x_avatar = ? WHERE id = ?'
+        )
+          .bind(displayName, xUsername || null, xAvatar, userId)
+          .run();
+      } else {
+        userId = crypto.randomUUID();
+        const syntheticEmail = `x_${xId}@x.local`;
+        await env.DB.prepare(
+          'INSERT INTO users (id, email, display_name, password_hash, x_id, x_username, x_avatar) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )
+          .bind(userId, syntheticEmail, displayName, '', xId, xUsername || null, xAvatar)
+          .run();
+      }
+
+      const newToken = await createSession(env, userId);
+      const headers = new Headers();
+      headers.set('Location', '/');
+      headers.append('Set-Cookie', sessionCookieHeader(newToken, isHttps));
+      headers.append('Set-Cookie', xOauthCookieHeader('', isHttps, 0));
+      return new Response(null, { status: 302, headers });
     }
 
     if (pathname === '/api/auth/register' && method === 'POST') {
