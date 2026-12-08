@@ -35,6 +35,7 @@ export default function App() {
 
   const [scraping, setScraping] = useState(false);
   const [scrapeError, setScrapeError] = useState('');
+  const initialDeepLinkHandled = React.useRef(false);
 
   const loadLibrary = useCallback(async () => {
     try {
@@ -105,21 +106,50 @@ export default function App() {
     savePrefs({ fontSize: nextSize });
   }
 
-  async function handleScrapeUrl(url) {
-    setScrapeError('');
-    setScraping(true);
-    try {
-      const { article } = await api.scrape(url);
-      setActiveArticle(article);
-      if (user) {
-        loadLibrary();
+  const handleScrapeUrl = useCallback(
+    async (url) => {
+      setScrapeError('');
+      setScraping(true);
+      try {
+        const { article } = await api.scrape(url);
+        setActiveArticle(article);
+        if (article.source === 'x' && article.sourceId && !String(article.sourceId).startsWith('sample-')) {
+          const handle = article.authorHandle || 'i';
+          window.history.replaceState(null, '', `/${encodeURIComponent(handle)}/status/${article.sourceId}`);
+        }
+        if (user) {
+          loadLibrary();
+        }
+      } catch (err) {
+        setScrapeError(err.message);
+      } finally {
+        setScraping(false);
       }
-    } catch (err) {
-      setScrapeError(err.message);
-    } finally {
-      setScraping(false);
+    },
+    [user, loadLibrary]
+  );
+
+  // Auto-open shared direct links like /user/status/123456 or /?url=https://x.com/...
+  useEffect(() => {
+    if (!authLoaded || initialDeepLinkHandled.current) return;
+    initialDeepLinkHandled.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const queryUrl = params.get('url');
+    if (queryUrl) {
+      handleScrapeUrl(queryUrl);
+      return;
     }
-  }
+
+    const pathMatch = window.location.pathname.match(
+      /^\/(?:i\/web|i|([A-Za-z0-9_]{1,30}))\/status(?:es)?\/(\d+)/i
+    );
+    if (pathMatch) {
+      const handle = pathMatch[1] || 'i';
+      const statusId = pathMatch[2];
+      handleScrapeUrl(`https://x.com/${handle}/status/${statusId}`);
+    }
+  }, [authLoaded, handleScrapeUrl]);
 
   async function handleAuthSuccess(loggedInUser) {
     setUser(loggedInUser);
@@ -169,6 +199,9 @@ export default function App() {
 
   async function handleBackToHome() {
     setActiveArticle(null);
+    if (window.location.pathname !== '/' || window.location.search) {
+      window.history.replaceState(null, '', '/');
+    }
     if (user) {
       await loadLibrary();
     }
@@ -273,7 +306,13 @@ export default function App() {
             scraping={scraping}
             scrapeError={scrapeError}
             onScrapeUrl={handleScrapeUrl}
-            onOpenArticle={(article) => setActiveArticle(article)}
+            onOpenArticle={(article) => {
+              setActiveArticle(article);
+              if (article.source === 'x' && article.sourceId && !String(article.sourceId).startsWith('sample-')) {
+                const handle = article.authorHandle || 'i';
+                window.history.replaceState(null, '', `/${encodeURIComponent(handle)}/status/${article.sourceId}`);
+              }
+            }}
             onDeleteArticle={handleDeleteArticle}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
           />

@@ -17,6 +17,7 @@ import {
   Check,
   Square,
   Globe,
+  Share2,
 } from 'lucide-react';
 import { THEMES } from '../themes.js';
 import { api } from '../api.js';
@@ -84,6 +85,7 @@ export default function LyricsReader({
     curatedActors[0] ||
     null;
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [bannerTheme, setBannerTheme] = useState(null);
   const [useBannerTheme, setUseBannerTheme] = useState(true);
 
@@ -546,6 +548,18 @@ export default function LyricsReader({
     onBack();
   }
 
+  function handleCopyCalmLink() {
+    const shareUrl =
+      article.source === 'x' && article.sourceId && !String(article.sourceId).startsWith('sample-')
+        ? `${window.location.origin}/${encodeURIComponent(article.authorHandle || 'i')}/status/${article.sourceId}`
+        : window.location.href;
+
+    navigator.clipboard?.writeText(shareUrl).then(() => {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    });
+  }
+
   return (
     <div className={`reader-shell mode-${mode}`}>
       {/* Subtle top reading progress hairline in Read Mode */}
@@ -706,15 +720,34 @@ export default function LyricsReader({
               </button>
             )}
             {article.url && !article.url.includes('sample-') && (
-              <a
-                href={article.url}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-ghost"
-                style={{ fontSize: '0.82rem', padding: '8px 14px', textDecoration: 'none' }}
-              >
-                View on X <ExternalLink size={14} />
-              </a>
+              <>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ fontSize: '0.82rem', padding: '8px 14px' }}
+                  onClick={handleCopyCalmLink}
+                  title="Copy shareable Cadence reader link"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check size={14} style={{ color: 'var(--accent)' }} /> Copied
+                    </>
+                  ) : (
+                    <>
+                      <Share2 size={14} /> Share
+                    </>
+                  )}
+                </button>
+                <a
+                  href={article.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-ghost"
+                  style={{ fontSize: '0.82rem', padding: '8px 14px', textDecoration: 'none' }}
+                >
+                  View on X <ExternalLink size={14} />
+                </a>
+              </>
             )}
           </div>
         </div>

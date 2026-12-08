@@ -1,0 +1,16 @@
+name = "cadence-reader"
+main = "worker/index.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+# Run once to create your free D1 database, then paste the database_id below:
+#   npx wrangler d1 create cadence-db
+#   npx wrangler d1 execute cadence-db --remote --file=./worker/schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "cadence-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
