@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import Avatar from './Avatar.jsx';
 import {
   ArrowLeft,
   ChevronUp,
@@ -693,13 +694,11 @@ export default function LyricsReader({
       <main className={mode === 'voice' ? 'lyrics-stage' : 'editorial-stage'}>
         <div className="reader-header-card">
           <div className="reader-author-info">
-            {article.authorAvatar ? (
-              <img src={article.authorAvatar} alt={article.authorName} className="reader-avatar-lg" />
-            ) : (
-              <div className="reader-avatar-lg">
-                {(article.authorName || 'X').slice(0, 1).toUpperCase()}
-              </div>
-            )}
+            <Avatar
+              src={article.authorAvatar}
+              name={article.authorName}
+              className="reader-avatar-lg"
+            />
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{article.authorName}</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>

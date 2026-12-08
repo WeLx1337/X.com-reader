@@ -251,6 +251,9 @@ export default {
       } catch {
         return new Response(null, { status: 400 });
       }
+      if (parsed.protocol === 'http:') {
+        parsed.protocol = 'https:';
+      }
       const host = parsed.hostname.toLowerCase();
       const allowed =
         parsed.protocol === 'https:' &&
@@ -262,8 +265,8 @@ export default {
       try {
         const upstream = await fetch(parsed.toString(), {
           headers: {
-            'User-Agent': 'CadenceReader/1.0',
-            Accept: 'image/*,*/*;q=0.8',
+            'User-Agent': 'Mozilla/5.0 (compatible; XReader/1.0)',
+            Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
           },
         });
         if (!upstream.ok) return new Response(null, { status: upstream.status });
@@ -399,7 +402,9 @@ export default {
       const xUsername = String(xUser.username || '').trim();
       const displayName = String(xUser.name || (xUsername ? `@${xUsername}` : 'X Reader')).trim();
       const xAvatar = xUser.profile_image_url
-        ? String(xUser.profile_image_url).replace('_normal.', '_bigger.')
+        ? String(xUser.profile_image_url)
+            .replace(/^http:\/\//i, 'https://')
+            .replace('_normal.', '_bigger.')
         : null;
 
       let existing = await env.DB.prepare('SELECT * FROM users WHERE x_id = ?')

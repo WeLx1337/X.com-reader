@@ -5,6 +5,7 @@ import { THEMES } from './themes.js';
 import HomeView from './components/HomeView.jsx';
 import LyricsReader from './components/LyricsReader.jsx';
 import AuthModal from './components/AuthModal.jsx';
+import Avatar from './components/Avatar.jsx';
 
 const EMPTY_STATS = {
   totalArticles: 0,
@@ -280,15 +281,12 @@ export default function App() {
                     className="btn"
                     style={{ cursor: 'default', padding: '6px 14px', fontSize: '0.84rem' }}
                   >
-                    {user.xAvatar ? (
-                      <img
-                        src={`/api/image-proxy?url=${encodeURIComponent(user.xAvatar)}`}
-                        alt={user.displayName}
-                        className="user-avatar-chip"
-                      />
-                    ) : (
-                      <User size={15} />
-                    )}
+                    <Avatar
+                      src={user.xAvatar}
+                      name={user.displayName}
+                      className="user-avatar-chip"
+                      fallbackIcon={<User size={15} />}
+                    />
                     <span>{user.displayName}</span>
                   </div>
                   <button

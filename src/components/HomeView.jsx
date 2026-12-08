@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Avatar from './Avatar.jsx';
 import {
   Link2,
   ArrowRight,
@@ -172,17 +173,11 @@ export default function HomeView({
                     <div>
                       <div className="article-card-top" style={{ marginBottom: 12 }}>
                         <div className="author-pill">
-                          {article.authorAvatar ? (
-                            <img
-                              src={article.authorAvatar}
-                              alt={article.authorName}
-                              className="avatar"
-                            />
-                          ) : (
-                            <div className="avatar">
-                              {(article.authorName || 'X').slice(0, 1).toUpperCase()}
-                            </div>
-                          )}
+                          <Avatar
+                            src={article.authorAvatar}
+                            name={article.authorName}
+                            className="avatar"
+                          />
                           <span className="author-handle">@{article.authorHandle}</span>
                         </div>
 

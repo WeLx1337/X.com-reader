@@ -77,6 +77,9 @@ app.get('/api/image-proxy', async (req, res) => {
     return res.status(400).end();
   }
 
+  if (parsed.protocol === 'http:') {
+    parsed.protocol = 'https:';
+  }
   const host = parsed.hostname.toLowerCase();
   const allowed =
     parsed.protocol === 'https:' &&
@@ -91,8 +94,8 @@ app.get('/api/image-proxy', async (req, res) => {
   try {
     const upstream = await fetch(parsed.toString(), {
       headers: {
-        'User-Agent': 'CadenceReader/1.0',
-        Accept: 'image/*,*/*;q=0.8',
+        'User-Agent': 'Mozilla/5.0 (compatible; XReader/1.0)',
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
       },
     });
     if (!upstream.ok) {
@@ -270,7 +273,9 @@ app.get('/api/auth/x/callback', async (req, res) => {
     const xUsername = String(xUser.username || '').trim();
     const displayName = String(xUser.name || (xUsername ? `@${xUsername}` : 'X Reader')).trim();
     const xAvatar = xUser.profile_image_url
-      ? String(xUser.profile_image_url).replace('_normal.', '_bigger.')
+      ? String(xUser.profile_image_url)
+          .replace(/^http:\/\//i, 'https://')
+          .replace('_normal.', '_bigger.')
       : null;
 
     const existing = db.prepare('SELECT * FROM users WHERE x_id = ?').get(xId);
