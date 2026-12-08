@@ -19,16 +19,16 @@ npm start
 ```
 Then open **http://localhost:3456**.
 
-## Publish Publicly for \$0/Month (Cloudflare Workers + D1)
-1. Log in to Cloudflare once:
+## Publish Publicly for \$0/Month (Cloudflare Pages + D1)
+Gives you a short, forever-free 2-part URL (`https://<name>.pages.dev`):
+
+1. Pick your short project name in `wrangler.toml` (e.g. `name = "cadence"` or another short available name).
+2. Log in to Cloudflare once and create your free D1 SQLite database:
    ```bash
    npx wrangler login
-   ```
-2. Create your free D1 SQLite database and apply the schema:
-   ```bash
    npx wrangler d1 create cadence-db
    ```
-   Copy the `database_id` printed by Wrangler into `wrangler.toml`, then run:
+   Copy the `database_id` printed by Wrangler into `wrangler.toml`, then initialize the tables:
    ```bash
    npx wrangler d1 execute cadence-db --remote --file=./worker/schema.sql
    ```
@@ -36,4 +36,4 @@ Then open **http://localhost:3456**.
    ```bash
    npm run deploy
    ```
-Your public HTTPS URL (`https://cadence-reader.<your-subdomain>.workers.dev`) will be live immediately for \$0/month!
+Your public HTTPS URL (`https://<name>.pages.dev`) will be live immediately for \$0/month!

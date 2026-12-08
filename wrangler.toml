@@ -1,11 +1,7 @@
-name = "cadence-reader"
-main = "worker/index.js"
+# Pick any short available project name -> gives you https://<name>.pages.dev
+name = "cadence"
 compatibility_date = "2026-01-01"
-
-[assets]
-directory = "./dist"
-binding = "ASSETS"
-not_found_handling = "single-page-application"
+pages_build_output_dir = "dist"
 
 # Run once to create your free D1 database, then paste the database_id below:
 #   npx wrangler d1 create cadence-db
