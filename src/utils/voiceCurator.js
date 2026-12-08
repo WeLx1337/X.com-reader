@@ -1,71 +1,71 @@
 const LANGUAGE_META = {
   en: {
     label: 'English',
-    sample: 'Welcome to Cadence. Settle in and enjoy your reading journey.',
+    sample: 'Welcome to X Reader. Settle in and enjoy your reading journey.',
   },
   ar: {
     label: 'Arabic',
-    sample: 'مرحباً بك في كادينس. استرخِ واستمتع برحلة القراءة.',
+    sample: 'مرحباً بك في X Reader. استرخِ واستمتع برحلة القراءة.',
   },
   es: {
     label: 'Spanish',
-    sample: 'Bienvenido a Cadence. Relájate y disfruta de tu lectura.',
+    sample: 'Bienvenido a X Reader. Relájate y disfruta de tu lectura.',
   },
   fr: {
     label: 'French',
-    sample: 'Bienvenue sur Cadence. Installez-vous confortablement pour votre lecture.',
+    sample: 'Bienvenue sur X Reader. Installez-vous confortablement pour votre lecture.',
   },
   de: {
     label: 'German',
-    sample: 'Willkommen bei Cadence. Lehnen Sie sich zurück und genießen Sie das Lesen.',
+    sample: 'Willkommen bei X Reader. Lehnen Sie sich zurück und genießen Sie das Lesen.',
   },
   pt: {
     label: 'Portuguese',
-    sample: 'Bem-vindo ao Cadence. Relaxe e aproveite a sua leitura.',
+    sample: 'Bem-vindo ao X Reader. Relaxe e aproveite a sua leitura.',
   },
   it: {
     label: 'Italian',
-    sample: 'Benvenuto su Cadence. Rilassati e goditi la tua lettura.',
+    sample: 'Benvenuto su X Reader. Rilassati e goditi la tua lettura.',
   },
   tr: {
     label: 'Turkish',
-    sample: 'Cadence uygulamasına hoş geldiniz. Rahatlayın ve okumanın tadını çıkarın.',
+    sample: 'X Reader uygulamasına hoş geldiniz. Rahatlayın ve okumanın tadını çıkarın.',
   },
   nl: {
     label: 'Dutch',
-    sample: 'Welkom bij Cadence. Ontspan en geniet van uw leesreis.',
+    sample: 'Welkom bij X Reader. Ontspan en geniet van uw leesreis.',
   },
   ru: {
     label: 'Russian',
-    sample: 'Добро пожаловать в Cadence. Устраивайтесь поудобнее и наслаждайтесь чтением.',
+    sample: 'Добро пожаловать в X Reader. Устраивайтесь поудобнее и наслаждайтесь чтением.',
   },
   ja: {
     label: 'Japanese',
-    sample: 'ケイデンスへようこそ。リラックスして読書をお楽しみください。',
+    sample: 'X Readerへようこそ。リラックスして読書をお楽しみください。',
   },
   ko: {
     label: 'Korean',
-    sample: '케이던스에 오신 것을 환영합니다. 편안하게 독서를 즐겨보세요.',
+    sample: 'X Reader에 오신 것을 환영합니다. 편안하게 독서를 즐겨보세요.',
   },
   zh: {
     label: 'Chinese',
-    sample: '欢迎来到 Cadence。放松身心，享受您的阅读之旅。',
+    sample: '欢迎来到 X Reader。放松身心，享受您的阅读之旅。',
   },
   hi: {
     label: 'Hindi',
-    sample: 'कैडेंस में आपका स्वागत है। आराम से बैठें और पढ़ने का आनंद लें।',
+    sample: 'X Reader में आपका स्वागत है। आराम से बैठें और पढ़ने का आनंद लें।',
   },
   pl: {
     label: 'Polish',
-    sample: 'Witamy w Cadence. Zrelaksuj się i ciesz się lekturą.',
+    sample: 'Witamy w X Reader. Zrelaksuj się i ciesz się lekturą.',
   },
   sv: {
     label: 'Swedish',
-    sample: 'Välkommen till Cadence. Koppla av och njut av din läsning.',
+    sample: 'Välkommen till X Reader. Koppla av och njut av din läsning.',
   },
   id: {
     label: 'Indonesian',
-    sample: 'Selamat datang di Cadence. Santai dan nikmati perjalanan membaca Anda.',
+    sample: 'Selamat datang di X Reader. Santai dan nikmati perjalanan membaca Anda.',
   },
 };
 

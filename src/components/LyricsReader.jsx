@@ -726,7 +726,7 @@ export default function LyricsReader({
                   className="btn"
                   style={{ fontSize: '0.82rem', padding: '8px 14px' }}
                   onClick={handleCopyCalmLink}
-                  title="Copy shareable Cadence reader link"
+                  title="Copy shareable X Reader link"
                 >
                   {copiedLink ? (
                     <>

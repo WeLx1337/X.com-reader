@@ -225,7 +225,7 @@ export default function App() {
               <div className="brand-mark">
                 <BookHeart size={18} />
               </div>
-              <span className="brand-name">Cadence</span>
+              <span className="brand-name">X Reader</span>
               <span className="brand-badge">X.com Beta</span>
             </button>
 

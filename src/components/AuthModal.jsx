@@ -117,7 +117,7 @@ export default function AuthModal({ initialMode = 'register', onClose, onSuccess
             </>
           ) : (
             <>
-              New to Cadence?{' '}
+              New to X Reader?{' '}
               <button type="button" onClick={() => { setMode('register'); setError(''); }}>
                 Create an account
               </button>

@@ -1,5 +1,5 @@
 # Pick any short available project name -> gives you https://<name>.pages.dev
-name = "cadence"
+name = "xreader-app"
 compatibility_date = "2026-01-01"
 pages_build_output_dir = "dist"
 
