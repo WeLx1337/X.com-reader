@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Avatar from './Avatar.jsx';
+import { TRANSLATIONS, isArabicText } from '../i18n.js';
 import {
   Link2,
   ArrowRight,
@@ -11,15 +12,17 @@ import {
   Loader2,
 } from 'lucide-react';
 
-function getGreeting() {
+function getGreeting(t) {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return t.heroGreetingMorning;
+  if (hour < 18) return t.heroGreetingAfternoon;
+  return t.heroGreetingEvening;
 }
 
 export default function HomeView({
   user,
+  lang = 'en',
+  t = TRANSLATIONS.en,
   articles,
   stats,
   scraping,
@@ -49,24 +52,22 @@ export default function HomeView({
       <section className="hero">
         <div className="hero-eyebrow">
           <Sparkles size={14} />
-          <span>X.com Public Reader · No X Login Needed</span>
+          <span>{t.heroEyebrow}</span>
         </div>
 
         <h1 className="hero-title">
-          {user ? `${getGreeting()}, ${user.displayName}.` : 'Read X.com ideas in total calm.'}
+          {user ? `${getGreeting(t)}، ${user.displayName}.`.replace('،', lang === 'ar' ? '،' : ',') : t.heroTitleGuest}
         </h1>
 
-        <p className="hero-subtitle">
-          Paste any public X post or article link. We strip away the noise and turn it into a
-          warm, lyrics-style reading journey saved to your account.
-        </p>
+        <p className="hero-subtitle">{t.heroSubtitle}</p>
 
         <form className="paste-form" onSubmit={handleSubmit}>
           <Link2 size={20} className="paste-icon" />
           <input
             type="text"
+            dir="ltr"
             className="paste-input"
-            placeholder="Paste an x.com post or article URL (e.g. https://x.com/user/status/...)"
+            placeholder={t.pastePlaceholder}
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             disabled={scraping}
@@ -78,11 +79,11 @@ export default function HomeView({
           >
             {scraping ? (
               <>
-                <Loader2 size={16} className="spin" /> Scraping...
+                <Loader2 size={16} className="spin" /> {t.scraping}
               </>
             ) : (
               <>
-                Start Journey <ArrowRight size={16} />
+                {t.startJourney} <ArrowRight size={16} className="rtl-flip" />
               </>
             )}
           </button>
@@ -91,14 +92,14 @@ export default function HomeView({
         {scrapeError && <div className="error-banner">{scrapeError}</div>}
 
         <div className="samples-row">
-          <span>Or try the experience immediately:</span>
+          <span>{t.samplesPrompt}</span>
           <button
             type="button"
             className="sample-chip"
             disabled={scraping}
             onClick={() => onScrapeUrl('sample://calm-reading')}
           >
-            <BookOpen size={13} /> Why Calm Interfaces Make Ideas Stick
+            <BookOpen size={13} /> {t.sample1}
           </button>
           <button
             type="button"
@@ -106,7 +107,7 @@ export default function HomeView({
             disabled={scraping}
             onClick={() => onScrapeUrl('sample://craft-of-clarity')}
           >
-            <BookOpen size={13} /> Notes on Writing Clearly
+            <BookOpen size={13} /> {t.sample2}
           </button>
         </div>
       </section>
@@ -115,31 +116,31 @@ export default function HomeView({
         <>
           <section className="stats-grid">
             <div className="stat-card">
-              <div className="stat-label">Completed</div>
+              <div className="stat-label">{t.statCompleted}</div>
               <div className="stat-value">{stats.completedCount}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">In Progress</div>
+              <div className="stat-label">{t.statInProgress}</div>
               <div className="stat-value">{stats.inProgressCount}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Words Read</div>
+              <div className="stat-label">{t.statWordsRead}</div>
               <div className="stat-value">{stats.totalWordsRead.toLocaleString()}</div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">Minutes Spent</div>
+              <div className="stat-label">{t.statMinutesSpent}</div>
               <div className="stat-value">{stats.totalMinutesSpent}</div>
             </div>
           </section>
 
           <section>
             <div className="section-head">
-              <h2 className="section-title">Your Reading Journey</h2>
+              <h2 className="section-title">{t.yourReadingJourney}</h2>
               <div className="filter-tabs">
                 {[
-                  { id: 'all', label: `All (${articles.length})` },
-                  { id: 'reading', label: 'In Progress' },
-                  { id: 'completed', label: 'Completed' },
+                  { id: 'all', label: t.filterAll(articles.length) },
+                  { id: 'reading', label: t.filterReading },
+                  { id: 'completed', label: t.filterCompleted },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -156,11 +157,8 @@ export default function HomeView({
             {filteredArticles.length === 0 ? (
               <div className="empty-journey">
                 <BookOpen size={30} style={{ color: 'var(--accent)' }} />
-                <h3>Your quiet shelf is waiting</h3>
-                <p style={{ margin: 0 }}>
-                  Paste any public x.com link above or open one of the sample pieces to begin your
-                  reading journey.
-                </p>
+                <h3>{t.emptyShelfTitle}</h3>
+                <p style={{ margin: 0 }}>{t.emptyShelfDesc}</p>
               </div>
             ) : (
               <div className="library-grid">
@@ -184,7 +182,7 @@ export default function HomeView({
                         <button
                           type="button"
                           className="card-delete"
-                          title="Remove from library"
+                          title={t.removeFromLibrary}
                           onClick={(e) => {
                             e.stopPropagation();
                             onDeleteArticle(article.id);
@@ -194,17 +192,23 @@ export default function HomeView({
                         </button>
                       </div>
 
-                      <h3 className="article-card-title">{article.title}</h3>
+                      <h3
+                        className="article-card-title"
+                        dir={isArabicText(article.title) ? 'rtl' : 'ltr'}
+                      >
+                        {article.title}
+                      </h3>
                     </div>
 
                     <div>
                       <div className="article-card-meta">
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                          <Clock size={13} /> {article.estReadMinutes} min · {article.blocks?.length || 0} passages
+                          <Clock size={13} /> {t.minRead(article.estReadMinutes)} ·{' '}
+                          {t.passagesCount(article.blocks?.length || 0)}
                         </span>
                         {article.completed ? (
                           <span className="status-badge">
-                            <CheckCircle2 size={13} /> Done
+                            <CheckCircle2 size={13} /> {t.done}
                           </span>
                         ) : (
                           <span>{article.progressPercent}%</span>
@@ -226,10 +230,9 @@ export default function HomeView({
       ) : (
         <section className="empty-journey" style={{ marginTop: 28 }}>
           <Sparkles size={28} style={{ color: 'var(--accent)' }} />
-          <h3>Save your reading completion &amp; journey</h3>
+          <h3>{t.guestJourneyTitle}</h3>
           <p style={{ maxWidth: 460, margin: '0 auto 20px', lineHeight: 1.6 }}>
-            You can paste and read any x.com post right away. Create a free local account to
-            remember your exact passage, track completed articles, and save your favorite mood.
+            {t.guestJourneyDesc}
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
             <button
@@ -237,10 +240,10 @@ export default function HomeView({
               className="btn btn-primary"
               onClick={() => onOpenAuth('register')}
             >
-              Create Account
+              {t.createAccount}
             </button>
             <button type="button" className="btn" onClick={() => onOpenAuth('login')}>
-              Sign In
+              {t.signIn}
             </button>
           </div>
         </section>
@@ -248,38 +251,24 @@ export default function HomeView({
 
       <section className="seo-faq" aria-labelledby="faq-heading">
         <h2 id="faq-heading" className="seo-faq-title">
-          About X Reader
+          {t.aboutHeading}
         </h2>
         <div className="seo-faq-list">
           <details className="seo-faq-item">
-            <summary>How do I read X.com articles without logging in?</summary>
-            <p>
-              Copy any public X.com post or article link, paste it into X Reader above, and click
-              Start Journey. X Reader extracts the full article text and images into a clean
-              reading view without requiring an X login.
-            </p>
+            <summary>{t.faq1Q}</summary>
+            <p>{t.faq1A}</p>
           </details>
           <details className="seo-faq-item">
-            <summary>Can I listen to X.com articles with voice narration?</summary>
-            <p>
-              Yes. Switch to Listen mode inside any article to hear it read aloud with synchronized
-              spotlight highlighting, automatic language detection, and adjustable playback speed.
-            </p>
+            <summary>{t.faq2Q}</summary>
+            <p>{t.faq2A}</p>
           </details>
           <details className="seo-faq-item">
-            <summary>Is X Reader free to use?</summary>
-            <p>
-              Yes. X Reader is completely free to use for reading public X posts and articles,
-              listening in voice mode, and saving your reading journey.
-            </p>
+            <summary>{t.faq3Q}</summary>
+            <p>{t.faq3A}</p>
           </details>
           <details className="seo-faq-item">
-            <summary>How do I share a clean reader link for an X post?</summary>
-            <p>
-              Click the Share button inside any opened article, or replace <code>x.com</code> with{' '}
-              <code>xreader-app.pages.dev</code> in any public X status URL to open it directly in
-              reader mode.
-            </p>
+            <summary>{t.faq4Q}</summary>
+            <p>{t.faq4A}</p>
           </details>
         </div>
       </section>

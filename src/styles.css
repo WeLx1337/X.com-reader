@@ -1772,6 +1772,46 @@ body {
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* Arabic & RTL support */
+.lang-toggle-btn {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 6px;
+}
+
+html[dir='rtl'] body,
+[dir='rtl'] {
+  font-family: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+[dir='rtl'].font-serif,
+html[dir='rtl'] .font-serif {
+  font-family: 'IBM Plex Sans Arabic', 'Newsreader', Georgia, serif;
+}
+
+html[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+html[dir='rtl'] .voice-popover {
+  right: auto;
+  left: 0;
+}
+
+[dir='rtl'] .editorial-quote,
+[dir='rtl'] .passage-quote {
+  border-left: none;
+  border-right: 3px solid var(--accent);
+  padding-left: 0;
+  padding-right: 18px;
+}
+
+[dir='rtl'] .editorial-list,
+[dir='rtl'] .passages-list {
+  line-height: 1.95;
+}
+
 @keyframes spin {
   from {
     transform: rotate(0deg);

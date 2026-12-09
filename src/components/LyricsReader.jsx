@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Avatar from './Avatar.jsx';
+import { TRANSLATIONS } from '../i18n.js';
 import {
   ArrowLeft,
   ChevronUp,
@@ -40,9 +41,11 @@ export default function LyricsReader({
   onChangeTheme,
   onChangeFontFamily,
   onChangeFontSize,
+  onToggleLang,
   onBack,
   onOpenAuth,
   onArticleUpdated,
+  t = TRANSLATIONS.en,
 }) {
   const blocks = article.blocks || [];
   const total = Math.max(1, blocks.length);
@@ -576,47 +579,57 @@ export default function LyricsReader({
             type="button"
             className="btn btn-ghost icon-btn"
             onClick={handleBackClick}
-            title="Back to library (Esc)"
+            title={t.backToLibrary}
           >
-            <ArrowLeft size={19} />
+            <ArrowLeft size={19} className="rtl-flip" />
           </button>
           <div className="reader-top-meta">
-            <div className="reader-top-title">{article.title}</div>
+            <div className="reader-top-title" dir={detectedLang.code === 'ar' ? 'rtl' : 'ltr'}>
+              {article.title}
+            </div>
             <div className="reader-top-author">
               {article.authorName} · @{article.authorHandle}
               {savedNotice && (
-                <span style={{ marginLeft: 10, color: 'var(--accent)' }}>• {savedNotice}</span>
+                <span style={{ marginInlineStart: 10, color: 'var(--accent)' }}>• {savedNotice}</span>
               )}
             </div>
           </div>
         </div>
 
         <div className="reader-controls">
+          {onToggleLang && (
+            <button
+              type="button"
+              className="btn btn-ghost lang-toggle-btn"
+              onClick={onToggleLang}
+              title={t.langSwitchTitle}
+            >
+              <Globe size={14} />
+              <span>{t.langSwitchLabel}</span>
+            </button>
+          )}
+
           {/* Mode Switcher: Comfortable Read vs Voice Lyrics Reader */}
-          <div className="segmented mode-toggle" title="Switch reading mode">
+          <div className="segmented mode-toggle" title={t.switchReadingMode}>
             <button
               type="button"
               className={mode === 'read' ? 'active' : ''}
               onClick={exitVoiceMode}
             >
-              <BookOpen size={14} /> Read
+              <BookOpen size={14} /> {t.modeRead}
             </button>
             <button
               type="button"
               className={mode === 'voice' ? 'active' : ''}
               onClick={() => enterVoiceMode(true)}
               disabled={!speechSupported}
-              title={
-                speechSupported
-                  ? 'Listen with Spotify-lyrics spotlight view'
-                  : 'Voice synthesis is not supported in this browser'
-              }
+              title={speechSupported ? t.voiceSpotlightTitle : t.voiceUnsupported}
             >
-              <Headphones size={14} /> Voice
+              <Headphones size={14} /> {t.modeVoice}
             </button>
           </div>
 
-          <div className="theme-dots" title="Ambient mood">
+          <div className="theme-dots" title={t.ambientMood}>
             {bannerTheme && (
               <button
                 type="button"
@@ -645,7 +658,7 @@ export default function LyricsReader({
             ))}
           </div>
 
-          <div className="segmented" title="Typography">
+          <div className="segmented" title={t.typography}>
             <button
               type="button"
               className={fontFamily === 'sans' ? 'active' : ''}
@@ -662,7 +675,7 @@ export default function LyricsReader({
             </button>
           </div>
 
-          <div className="segmented" title="Text size">
+          <div className="segmented" title={t.textSize}>
             {['sm', 'md', 'lg'].map((sz) => (
               <button
                 key={sz}
@@ -679,14 +692,14 @@ export default function LyricsReader({
 
       {!user && (
         <div className="guest-save-bar">
-          <span>Reading as guest — sign in to save your completion &amp; journey.</span>
+          <span>{t.guestSaveBar}</span>
           <button
             type="button"
             className="btn btn-primary"
             style={{ padding: '6px 14px', fontSize: '0.8rem' }}
             onClick={() => onOpenAuth('register')}
           >
-            Save Journey
+            {t.saveJourney}
           </button>
         </div>
       )}
@@ -702,7 +715,7 @@ export default function LyricsReader({
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{article.authorName}</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                @{article.authorHandle} · {article.wordCount} words · {article.estReadMinutes} min read
+                @{article.authorHandle} · {t.words(article.wordCount)} · {t.minReadLong(article.estReadMinutes)}
               </div>
             </div>
           </div>
@@ -715,7 +728,7 @@ export default function LyricsReader({
                 style={{ fontSize: '0.82rem', padding: '8px 14px' }}
                 onClick={() => enterVoiceMode(true)}
               >
-                <Headphones size={15} /> Listen
+                <Headphones size={15} /> {t.listen}
               </button>
             )}
             {article.url && !article.url.includes('sample-') && (
@@ -725,15 +738,15 @@ export default function LyricsReader({
                   className="btn"
                   style={{ fontSize: '0.82rem', padding: '8px 14px' }}
                   onClick={handleCopyCalmLink}
-                  title="Copy shareable X Reader link"
+                  title={t.copyShareLink}
                 >
                   {copiedLink ? (
                     <>
-                      <Check size={14} style={{ color: 'var(--accent)' }} /> Copied
+                      <Check size={14} style={{ color: 'var(--accent)' }} /> {t.copied}
                     </>
                   ) : (
                     <>
-                      <Share2 size={14} /> Share
+                      <Share2 size={14} /> {t.share}
                     </>
                   )}
                 </button>
@@ -744,7 +757,7 @@ export default function LyricsReader({
                   className="btn btn-ghost"
                   style={{ fontSize: '0.82rem', padding: '8px 14px', textDecoration: 'none' }}
                 >
-                  View on X <ExternalLink size={14} />
+                  {t.viewOnX} <ExternalLink size={14} />
                 </a>
               </>
             )}
@@ -755,7 +768,7 @@ export default function LyricsReader({
           <div
             className="zoomable-img-container"
             onClick={() => openPhotoZoom(article.coverImage)}
-            title="Click to inspect & zoom"
+            title={t.clickToZoom}
           >
             <img
               src={toDisplayImageUrl(article.coverImage)}
@@ -764,7 +777,7 @@ export default function LyricsReader({
               referrerPolicy="no-referrer"
             />
             <span className="zoom-chip">
-              <ZoomIn size={14} /> Zoom
+              <ZoomIn size={14} /> {t.zoom}
             </span>
           </div>
         )}
@@ -917,8 +930,8 @@ export default function LyricsReader({
         <div className="read-dock">
           <div className="read-dock-info">
             <span className="dock-percent">{progressPercent}%</span>
-            <span>· {isFinished ? 'Completed' : `${remainingMins} min left`}</span>
-            {user && <span className="read-dock-saved">· Progress saved</span>}
+            <span>· {isFinished ? t.completed : t.minLeft(remainingMins)}</span>
+            {user && <span className="read-dock-saved">· {t.progressSaved}</span>}
           </div>
 
           {speechSupported && (
@@ -928,7 +941,7 @@ export default function LyricsReader({
               style={{ padding: '8px 16px', fontSize: '0.84rem' }}
               onClick={() => enterVoiceMode(true)}
             >
-              <Headphones size={15} /> Voice Reader
+              <Headphones size={15} /> {t.voiceReader}
             </button>
           )}
         </div>
@@ -958,7 +971,7 @@ export default function LyricsReader({
               <span>
                 {activeIndex + 1} / {total}
               </span>
-              <span>· {isFinished && !isSpeaking ? 'Done' : `${remainingMins}m left`}</span>
+              <span>· {isFinished && !isSpeaking ? t.done : t.mLeft(remainingMins)}</span>
             </div>
 
             <div className="dock-controls">
@@ -967,7 +980,7 @@ export default function LyricsReader({
                 className="btn btn-ghost icon-btn"
                 onClick={() => goToIndex(activeIndex - 1)}
                 disabled={activeIndex === 0}
-                title="Previous passage (↑)"
+                title={t.prevPassage}
               >
                 <ChevronUp size={20} />
               </button>
@@ -976,9 +989,9 @@ export default function LyricsReader({
                 type="button"
                 className="dock-play-btn"
                 onClick={toggleVoicePlay}
-                title={isSpeaking ? 'Pause voice (Space)' : 'Play voice (Space)'}
+                title={isSpeaking ? t.pauseVoice : t.playVoice}
               >
-                {isSpeaking ? <Pause size={20} /> : <Play size={20} style={{ marginLeft: 2 }} />}
+                {isSpeaking ? <Pause size={20} /> : <Play size={20} style={{ marginInlineStart: 2 }} />}
               </button>
 
               <button
@@ -986,7 +999,7 @@ export default function LyricsReader({
                 className="btn btn-ghost icon-btn"
                 onClick={() => goToIndex(activeIndex + 1)}
                 disabled={activeIndex >= total - 1}
-                title="Next passage (↓)"
+                title={t.nextPassage}
               >
                 <ChevronDown size={20} />
               </button>
@@ -1001,7 +1014,7 @@ export default function LyricsReader({
                   const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
                   handleChangeRate(next);
                 }}
-                title="Change narration speed"
+                title={t.changeSpeed}
               >
                 {speechRate}×
               </button>
@@ -1012,10 +1025,10 @@ export default function LyricsReader({
                     type="button"
                     className={`voice-picker-btn ${voiceMenuOpen ? 'active' : ''}`}
                     onClick={() => setVoiceMenuOpen((v) => !v)}
-                    title={`Choose ${detectedLang.label} voice actor`}
+                    title={t.voice}
                   >
                     <Volume2 size={14} />
-                    <span>{activeActor?.name || 'Voice'}</span>
+                    <span>{activeActor?.name || t.voice}</span>
                   </button>
 
                   {voiceMenuOpen && (
@@ -1026,8 +1039,8 @@ export default function LyricsReader({
                         </span>
                         <span className="voice-popover-sub">
                           {matchedLanguage
-                            ? `Top ${curatedActors.length} voices`
-                            : 'Fallback voices'}
+                            ? t.topVoices(curatedActors.length)
+                            : t.fallbackVoices}
                         </span>
                       </div>
 
@@ -1058,15 +1071,15 @@ export default function LyricsReader({
                                 type="button"
                                 className={`sample-btn ${isSampling ? 'is-sampling' : ''}`}
                                 onClick={(e) => playVoiceSample(actor, e)}
-                                title={`Listen to ${actor.name} sample`}
+                                title={t.sample}
                               >
                                 {isSampling ? (
                                   <>
-                                    <Square size={10} fill="currentColor" /> Stop
+                                    <Square size={10} fill="currentColor" /> {t.stop}
                                   </>
                                 ) : (
                                   <>
-                                    <Play size={10} fill="currentColor" /> Sample
+                                    <Play size={10} fill="currentColor" /> {t.sample}
                                   </>
                                 )}
                               </button>

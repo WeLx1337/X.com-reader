@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { BookHeart, LogOut, User } from 'lucide-react';
+import { BookHeart, LogOut, User, Globe } from 'lucide-react';
 import { api } from './api.js';
 import { THEMES } from './themes.js';
+import { TRANSLATIONS, detectInitialLang } from './i18n.js';
 import HomeView from './components/HomeView.jsx';
 import LyricsReader from './components/LyricsReader.jsx';
 import AuthModal from './components/AuthModal.jsx';
@@ -15,16 +16,10 @@ const EMPTY_STATS = {
   totalMinutesSpent: 0,
 };
 
-const AUTH_ERROR_MESSAGES = {
-  x_not_configured:
-    'Sign in with X is not configured yet. Add X_CLIENT_ID to your Cloudflare Pages secrets.',
-  x_denied: 'X sign-in was cancelled. You can try again anytime.',
-  x_invalid_state: 'X sign-in session expired. Please try again.',
-  x_token_failed: 'Could not complete X authentication. Please check your X OAuth app settings.',
-  x_profile_failed: 'Could not load your X profile. Please try again.',
-};
-
 export default function App() {
+  const [lang, setLang] = useState(detectInitialLang);
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+
   const [user, setUser] = useState(null);
   const [xAuthEnabled, setXAuthEnabled] = useState(true);
   const [authLoaded, setAuthLoaded] = useState(false);
@@ -61,12 +56,27 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    try {
+      localStorage.setItem('xreader_lang', lang);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [lang]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const authErr = params.get('auth_error');
     if (authErr) {
-      setAuthModalError(
-        AUTH_ERROR_MESSAGES[authErr] || 'Could not sign in with X. Please try again.'
-      );
+      const errorMap = {
+        x_not_configured: t.errXNotConfigured,
+        x_denied: t.errXDenied,
+        x_invalid_state: t.errXInvalidState,
+        x_token_failed: t.errXTokenFailed,
+        x_profile_failed: t.errXProfileFailed,
+      };
+      setAuthModalError(errorMap[authErr] || t.errXGeneric);
       setAuthModalMode('login');
       params.delete('auth_error');
       const nextSearch = params.toString();
@@ -256,12 +266,22 @@ export default function App() {
               <div className="brand-mark">
                 <BookHeart size={18} />
               </div>
-              <span className="brand-name">X Reader</span>
-              <span className="brand-badge">X.com Beta</span>
+              <span className="brand-name">{t.brandName}</span>
+              <span className="brand-badge">{t.brandBadge}</span>
             </button>
 
             <div className="topbar-actions">
-              <div className="theme-dots" title="Ambient mood">
+              <button
+                type="button"
+                className="btn btn-ghost lang-toggle-btn"
+                onClick={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+                title={t.langSwitchTitle}
+              >
+                <Globe size={15} />
+                <span>{t.langSwitchLabel}</span>
+              </button>
+
+              <div className="theme-dots" title={t.ambientMood}>
                 {THEMES.map((t) => (
                   <button
                     key={t.id}
@@ -293,7 +313,7 @@ export default function App() {
                     type="button"
                     className="btn btn-ghost icon-btn"
                     onClick={handleLogout}
-                    title="Sign out"
+                    title={t.signOut}
                   >
                     <LogOut size={17} />
                   </button>
@@ -305,14 +325,14 @@ export default function App() {
                     className="btn btn-ghost"
                     onClick={() => setAuthModalMode('login')}
                   >
-                    Sign In
+                    {t.signIn}
                   </button>
                   <button
                     type="button"
                     className="btn btn-primary"
                     onClick={() => setAuthModalMode('register')}
                   >
-                    Create Account
+                    {t.createAccount}
                   </button>
                 </>
               )}
@@ -324,12 +344,15 @@ export default function App() {
           <LyricsReader
             article={activeArticle}
             user={user}
+            lang={lang}
+            t={t}
             theme={theme}
             fontFamily={fontFamily}
             fontSize={fontSize}
             onChangeTheme={handleChangeTheme}
             onChangeFontFamily={handleChangeFontFamily}
             onChangeFontSize={handleChangeFontSize}
+            onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
             onBack={handleBackToHome}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
             onArticleUpdated={handleArticleUpdated}
@@ -337,6 +360,8 @@ export default function App() {
         ) : (
           <HomeView
             user={user}
+            lang={lang}
+            t={t}
             articles={articles}
             stats={stats}
             scraping={scraping}
@@ -359,6 +384,7 @@ export default function App() {
             initialMode={authModalMode}
             initialError={authModalError}
             xAuthEnabled={xAuthEnabled}
+            t={t}
             onClose={() => {
               setAuthModalMode(null);
               setAuthModalError('');

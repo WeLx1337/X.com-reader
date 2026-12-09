@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { api } from '../api.js';
+import { TRANSLATIONS } from '../i18n.js';
 
 function XLogo({ size = 16 }) {
   return (
@@ -14,6 +15,7 @@ export default function AuthModal({
   initialMode = 'register',
   initialError = '',
   xAuthEnabled = true,
+  t = TRANSLATIONS.en,
   onClose,
   onSuccess,
 }) {
@@ -26,7 +28,7 @@ export default function AuthModal({
 
   function handleContinueWithX() {
     if (!xAuthEnabled) {
-      setError('Sign in with X is not configured yet. Add X_CLIENT_ID to your Cloudflare Pages secrets.');
+      setError(t.errXNotConfigured);
       return;
     }
     window.location.href = '/api/auth/x';
@@ -53,21 +55,19 @@ export default function AuthModal({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h2>{mode === 'register' ? 'Create your sanctuary' : 'Welcome back'}</h2>
+          <h2>{mode === 'register' ? t.authCreateTitle : t.authWelcomeTitle}</h2>
           <button
             type="button"
             className="btn btn-ghost icon-btn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t.close}
           >
             <X size={18} />
           </button>
         </div>
 
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0, marginBottom: 20 }}>
-          {mode === 'register'
-            ? 'Save your X.com reading journey, exact passage progress, and ambient theme preferences.'
-            : 'Sign in to pick up your reading journey right where you left off.'}
+          {mode === 'register' ? t.authCreateDesc : t.authLoginDesc}
         </p>
 
         <button
@@ -77,21 +77,21 @@ export default function AuthModal({
           disabled={loading}
         >
           <XLogo size={15} />
-          Continue with X
+          {t.continueWithX}
         </button>
 
         <div className="oauth-divider">
-          <span>or continue with email</span>
+          <span>{t.orContinueWithEmail}</span>
         </div>
 
         <form onSubmit={handleSubmit}>
           {mode === 'register' && (
             <div className="field">
-              <label htmlFor="auth-name">Your name</label>
+              <label htmlFor="auth-name">{t.yourName}</label>
               <input
                 id="auth-name"
                 type="text"
-                placeholder="Alex"
+                placeholder={t.namePlaceholder}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 required
@@ -101,10 +101,11 @@ export default function AuthModal({
           )}
 
           <div className="field">
-            <label htmlFor="auth-email">Email</label>
+            <label htmlFor="auth-email">{t.email}</label>
             <input
               id="auth-email"
               type="email"
+              dir="ltr"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -114,11 +115,13 @@ export default function AuthModal({
           </div>
 
           <div className="field">
-            <label htmlFor="auth-password">Password</label>
+            <label htmlFor="auth-password">{t.password}</label>
             <input
               id="auth-password"
               type="password"
-              placeholder={mode === 'register' ? 'At least 6 characters' : 'Your password'}
+              placeholder={
+                mode === 'register' ? t.passwordPlaceholderRegister : t.passwordPlaceholderLogin
+              }
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -135,27 +138,23 @@ export default function AuthModal({
             disabled={loading}
           >
             <Sparkles size={16} />
-            {loading
-              ? 'One moment...'
-              : mode === 'register'
-                ? 'Create Account'
-                : 'Sign In'}
+            {loading ? t.oneMoment : mode === 'register' ? t.createAccount : t.signIn}
           </button>
         </form>
 
         <div className="modal-switch">
           {mode === 'register' ? (
             <>
-              Already have an account?{' '}
+              {t.alreadyHaveAccount}{' '}
               <button type="button" onClick={() => { setMode('login'); setError(''); }}>
-                Sign in
+                {t.signIn}
               </button>
             </>
           ) : (
             <>
-              New to X Reader?{' '}
+              {t.newToApp}{' '}
               <button type="button" onClick={() => { setMode('register'); setError(''); }}>
-                Create an account
+                {t.createAnAccount}
               </button>
             </>
           )}
