@@ -1,5 +1,11 @@
 node_modules/
 dist/
 data/
+extension/dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
 .DS_Store
 *.log
