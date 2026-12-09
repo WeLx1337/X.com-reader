@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X Reader</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        width: 310px;
+        margin: 0;
+        padding: 16px;
+        background: #0d1412;
+        color: #e6edea;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .head img {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+      }
+      .head h1 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .sub {
+        margin: 0 0 14px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #9bb0a7;
+      }
+      .btn {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid rgba(141, 228, 194, 0.35);
+        background: #17342b;
+        color: #8de4c2;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-bottom: 10px;
+      }
+      .btn:hover {
+        background: #1f473b;
+      }
+      .btn-primary {
+        background: #5fc7a1;
+        color: #081510;
+        border-color: transparent;
+      }
+      .btn-primary:hover {
+        background: #77d4b2;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      input {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        color: #e6edea;
+        font-size: 12px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #5fc7a1;
+      }
+      .error {
+        font-size: 11.5px;
+        color: #ff9c9c;
+        margin: -4px 0 8px;
+        display: none;
+      }
+      .foot {
+        font-size: 11px;
+        color: #7d938a;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <img src="icons/icon48.png" alt="X Reader" />
+      <h1>X Reader</h1>
+    </div>
+    <p class="sub">
+      Read X.com articles &amp; full threads distraction-free with saved progress and audiobook voice mode.
+    </p>
+
+    <button id="open-current" class="btn btn-primary" style="display: none;">
+      Open Current X Post / Thread
+    </button>
+
+    <form id="paste-form" class="row">
+      <input id="url-input" type="url" placeholder="Paste x.com/.../status/..." />
+      <button type="submit" class="btn" style="width: auto; margin: 0; padding: 8px 12px;">
+        Read
+      </button>
+    </form>
+    <div id="err" class="error">Please enter a valid x.com or twitter.com post URL.</div>
+
+    <button id="open-home" class="btn">Trending on X Today</button>
+    <div class="foot">xreader-app.pages.dev</div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
