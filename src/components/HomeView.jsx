@@ -436,6 +436,29 @@ export default function HomeView({
           </details>
         </div>
       </section>
+
+      <footer className="site-footer">
+        <span>
+          {t.builtBy}{' '}
+          <a
+            href="https://github.com/WeLx1337/"
+            target="_blank"
+            rel="noreferrer"
+            className="footer-link"
+          >
+            Abdullah Salem (@WeLx1337)
+          </a>
+        </span>
+        <span className="footer-sep" aria-hidden="true">·</span>
+        <a
+          href="https://github.com/WeLx1337/X.com-reader"
+          target="_blank"
+          rel="noreferrer"
+          className="footer-link"
+        >
+          {t.openSourceOnGitHub} (WeLx1337/X.com-reader)
+        </a>
+      </footer>
     </div>
   );
 }

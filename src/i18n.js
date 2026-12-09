@@ -77,6 +77,8 @@ export const TRANSLATIONS = {
     faq4Q: 'How do I share a clean reader link for an X post?',
     faq4A:
       'Click the Share button inside any opened article, or replace x.com with xreader-app.pages.dev in any public X status URL to open it directly in reader mode.',
+    builtBy: 'Built by',
+    openSourceOnGitHub: 'Open source on GitHub',
     // Auth Modal
     authCreateTitle: 'Create your sanctuary',
     authWelcomeTitle: 'Welcome back',
@@ -206,6 +208,8 @@ export const TRANSLATIONS = {
     faq4Q: 'كيف أشارك رابط قراءة نظيف لأي منشور على إكس؟',
     faq4A:
       'اضغط زر «مشاركة» داخل أي مقال مفتوح، أو استبدل x.com بـ xreader-app.pages.dev في أي رابط منشور عام لفتحه مباشرة في وضع القراءة.',
+    builtBy: 'تطوير',
+    openSourceOnGitHub: 'مفتوح المصدر على GitHub',
     // Auth Modal
     authCreateTitle: 'أنشئ مساحتك الهادئة',
     authWelcomeTitle: 'مرحباً بعودتك',
