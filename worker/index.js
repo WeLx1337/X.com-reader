@@ -1,4 +1,5 @@
 import { scrapeXArticle } from '../server/scrapers/xScraper.js';
+import { buildDailyTrending } from '../server/scrapers/trending.js';
 
 const SESSION_COOKIE = 'cadence_session';
 const X_OAUTH_COOKIE = 'x_oauth_state';
@@ -240,6 +241,50 @@ export default {
 
     if (pathname === '/api/health' && method === 'GET') {
       return json({ ok: true, service: 'cadence-reader-worker' });
+    }
+
+    if (pathname === '/api/trending' && method === 'GET') {
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const forceRefresh = url.searchParams.get('refresh') === '1';
+
+      if (env.DB && !forceRefresh) {
+        try {
+          const cached = await env.DB.prepare(
+            'SELECT payload_json FROM daily_trending WHERE day_key = ?'
+          )
+            .bind(dayKey)
+            .first();
+          if (cached?.payload_json) {
+            const parsed = JSON.parse(cached.payload_json);
+            if (parsed?.articles?.length || parsed?.threads?.length) {
+              return json(parsed, 200, {
+                'Cache-Control': 'public, max-age=1800',
+              });
+            }
+          }
+        } catch {
+          // Table might not exist yet or parse error — rebuild below
+        }
+      }
+
+      const fresh = await buildDailyTrending(dayKey);
+      if (env.DB && (fresh.articles.length > 0 || fresh.threads.length > 0)) {
+        try {
+          await env.DB.prepare(
+            `INSERT INTO daily_trending (day_key, payload_json, updated_at)
+             VALUES (?, ?, datetime('now'))
+             ON CONFLICT(day_key) DO UPDATE SET payload_json = excluded.payload_json, updated_at = datetime('now')`
+          )
+            .bind(dayKey, JSON.stringify(fresh))
+            .run();
+        } catch {
+          // Non-fatal cache write error
+        }
+      }
+
+      return json(fresh, 200, {
+        'Cache-Control': 'public, max-age=1800',
+      });
     }
 
     if (pathname === '/api/image-proxy' && method === 'GET') {

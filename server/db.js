@@ -62,6 +62,12 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_articles_user_updated
     ON articles(user_id, updated_at DESC);
+
+  CREATE TABLE IF NOT EXISTS daily_trending (
+    day_key TEXT PRIMARY KEY,
+    payload_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
 // Safe migration for existing local databases to support Sign in with X

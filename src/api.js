@@ -26,6 +26,7 @@ export const api = {
     request('/api/auth/preferences', { method: 'PATCH', body: JSON.stringify(prefs) }),
   scrape: (url) =>
     request('/api/scrape', { method: 'POST', body: JSON.stringify({ url }) }),
+  trending: () => request('/api/trending'),
   saveGuestArticle: (article) =>
     request('/api/articles/save-guest', { method: 'POST', body: JSON.stringify({ article }) }),
   listArticles: () => request('/api/articles'),

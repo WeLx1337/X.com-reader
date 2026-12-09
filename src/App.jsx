@@ -39,6 +39,8 @@ export default function App() {
   const [articles, setArticles] = useState([]);
   const [stats, setStats] = useState(EMPTY_STATS);
   const [activeArticle, setActiveArticle] = useState(null);
+  const [trending, setTrending] = useState({ articles: [], threads: [], dayKey: '' });
+  const [trendingLoading, setTrendingLoading] = useState(true);
 
   const [scraping, setScraping] = useState(false);
   const [scrapeError, setScrapeError] = useState('');
@@ -105,6 +107,29 @@ export default function App() {
       }
     })();
   }, [loadLibrary]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = await api.trending();
+        if (active && data) {
+          setTrending({
+            articles: Array.isArray(data.articles) ? data.articles : [],
+            threads: Array.isArray(data.threads) ? data.threads : [],
+            dayKey: data.dayKey || '',
+          });
+        }
+      } catch {
+        // Non-blocking
+      } finally {
+        if (active) setTrendingLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -364,6 +389,8 @@ export default function App() {
             t={t}
             articles={articles}
             stats={stats}
+            trending={trending}
+            trendingLoading={trendingLoading}
             scraping={scraping}
             scrapeError={scrapeError}
             onScrapeUrl={handleScrapeUrl}

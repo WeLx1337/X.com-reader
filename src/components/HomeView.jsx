@@ -10,6 +10,12 @@ import {
   Trash2,
   Clock,
   Loader2,
+  Flame,
+  Heart,
+  Bookmark,
+  Repeat2,
+  FileText,
+  MessagesSquare,
 } from 'lucide-react';
 
 function getGreeting(t) {
@@ -19,12 +25,21 @@ function getGreeting(t) {
   return t.heroGreetingEvening;
 }
 
+function formatCompactCount(num) {
+  const n = Number(num || 0);
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(n);
+}
+
 export default function HomeView({
   user,
   lang = 'en',
   t = TRANSLATIONS.en,
   articles,
   stats,
+  trending = { articles: [], threads: [] },
+  trendingLoading = false,
   scraping,
   scrapeError,
   onScrapeUrl,
@@ -111,6 +126,141 @@ export default function HomeView({
           </button>
         </div>
       </section>
+
+      {(trendingLoading ||
+        trending.articles?.length > 0 ||
+        trending.threads?.length > 0) && (
+        <section className="trending-section">
+          <div className="trending-header">
+            <div className="trending-title-row">
+              <Flame size={18} style={{ color: 'var(--accent)' }} />
+              <h2>{t.trendingHeading}</h2>
+            </div>
+            <span className="trending-sub">{t.trendingSubtitle}</span>
+          </div>
+
+          {trendingLoading &&
+          trending.articles?.length === 0 &&
+          trending.threads?.length === 0 ? (
+            <div className="trending-loading">
+              <Loader2 size={16} className="spin" />
+              <span>{t.trendingLoading}</span>
+            </div>
+          ) : (
+            <div className="trending-groups">
+              {trending.articles?.length > 0 && (
+                <div className="trending-group">
+                  <h3 className="trending-group-title">
+                    <FileText size={15} /> {t.topArticlesTitle}
+                  </h3>
+                  <div className="trending-grid">
+                    {trending.articles.slice(0, 3).map((item, idx) => (
+                      <button
+                        key={item.sourceId}
+                        type="button"
+                        className="trending-card"
+                        disabled={scraping}
+                        onClick={() => onScrapeUrl(item.url)}
+                      >
+                        <div className="trending-card-top">
+                          <div className="author-pill">
+                            <Avatar
+                              src={item.authorAvatar}
+                              name={item.authorName}
+                              className="avatar"
+                            />
+                            <span className="author-handle">@{item.authorHandle}</span>
+                          </div>
+                          <span className="trending-rank">#{idx + 1}</span>
+                        </div>
+
+                        <div
+                          className="trending-card-title"
+                          dir={isArabicText(item.title) ? 'rtl' : 'ltr'}
+                        >
+                          {item.title}
+                        </div>
+
+                        <div className="trending-card-footer">
+                          <span className="trending-type-pill">{t.articleTag}</span>
+                          <div className="trending-metrics">
+                            {item.likes > 0 && (
+                              <span>
+                                <Heart size={12} /> {formatCompactCount(item.likes)}
+                              </span>
+                            )}
+                            {item.bookmarks > 0 && (
+                              <span>
+                                <Bookmark size={12} /> {formatCompactCount(item.bookmarks)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {trending.threads?.length > 0 && (
+                <div className="trending-group">
+                  <h3 className="trending-group-title">
+                    <MessagesSquare size={15} /> {t.topThreadsTitle}
+                  </h3>
+                  <div className="trending-grid">
+                    {trending.threads.slice(0, 3).map((item, idx) => (
+                      <button
+                        key={item.sourceId}
+                        type="button"
+                        className="trending-card"
+                        disabled={scraping}
+                        onClick={() => onScrapeUrl(item.url)}
+                      >
+                        <div className="trending-card-top">
+                          <div className="author-pill">
+                            <Avatar
+                              src={item.authorAvatar}
+                              name={item.authorName}
+                              className="avatar"
+                            />
+                            <span className="author-handle">@{item.authorHandle}</span>
+                          </div>
+                          <span className="trending-rank">#{idx + 1}</span>
+                        </div>
+
+                        <div
+                          className="trending-card-title"
+                          dir={isArabicText(item.title) ? 'rtl' : 'ltr'}
+                        >
+                          {item.title}
+                        </div>
+
+                        <div className="trending-card-footer">
+                          <span className="trending-type-pill">
+                            {t.threadTag(item.threadCount || 2)}
+                          </span>
+                          <div className="trending-metrics">
+                            {item.likes > 0 && (
+                              <span>
+                                <Heart size={12} /> {formatCompactCount(item.likes)}
+                              </span>
+                            )}
+                            {item.reposts > 0 && (
+                              <span>
+                                <Repeat2 size={12} /> {formatCompactCount(item.reposts)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {user ? (
         <>

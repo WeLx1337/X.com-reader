@@ -17,6 +17,7 @@ import {
   sanitizeUser,
 } from './auth.js';
 import { scrapeXArticle } from './scrapers/xScraper.js';
+import { buildDailyTrending } from './scrapers/trending.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -63,6 +64,42 @@ function formatArticleRow(row) {
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'cadence-reader' });
+});
+
+// Daily trending X articles & threads (cached per day in SQLite)
+app.get('/api/trending', async (req, res) => {
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const forceRefresh = req.query?.refresh === '1';
+
+  if (!forceRefresh) {
+    try {
+      const cached = db
+        .prepare('SELECT payload_json FROM daily_trending WHERE day_key = ?')
+        .get(dayKey);
+      if (cached?.payload_json) {
+        const parsed = JSON.parse(cached.payload_json);
+        if (parsed?.articles?.length || parsed?.threads?.length) {
+          return res.json(parsed);
+        }
+      }
+    } catch {
+      // Rebuild below
+    }
+  }
+
+  try {
+    const fresh = await buildDailyTrending(dayKey);
+    if (fresh.articles.length > 0 || fresh.threads.length > 0) {
+      db.prepare(
+        `INSERT INTO daily_trending (day_key, payload_json, updated_at)
+         VALUES (?, ?, datetime('now'))
+         ON CONFLICT(day_key) DO UPDATE SET payload_json = excluded.payload_json, updated_at = datetime('now')`
+      ).run(dayKey, JSON.stringify(fresh));
+    }
+    return res.json(fresh);
+  } catch {
+    return res.json({ dayKey, articles: [], threads: [] });
+  }
 });
 
 // Safe image proxy for X/Twitter media (enables CORS-free banner color extraction & reliable loading)
