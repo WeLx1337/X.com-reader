@@ -149,8 +149,8 @@ export async function buildDailyTrending(dayKey) {
 
   // 1. Discover fresh viral X posts/articles/threads via HN Algolia (recent + popular)
   const queries = [
-    'https://hn.algolia.com/api/v1/search_by_date?query=x.com%20status&tags=story&hitsPerPage=25',
-    'https://hn.algolia.com/api/v1/search?query=x.com%20status&tags=story&numericFilters=points%3E20&hitsPerPage=20',
+    'https://hn.algolia.com/api/v1/search_by_date?query=x.com%20status&tags=story&hitsPerPage=30',
+    'https://hn.algolia.com/api/v1/search?query=x.com%20status&tags=story&numericFilters=points%3E10&hitsPerPage=30',
   ];
 
   const searchResults = await Promise.allSettled(queries.map((q) => fetchJson(q, 5500)));
@@ -173,7 +173,7 @@ export async function buildDailyTrending(dayKey) {
   // Pick top candidates to inspect via FxTwitter (stay well within Worker subrequest budget)
   const sortedCandidates = Array.from(candidateMap.values())
     .sort((a, b) => b.hnPoints - a.hnPoints)
-    .slice(0, 14);
+    .slice(0, 22);
 
   const inspected = await Promise.all(
     sortedCandidates.map((c) => inspectCandidate(c.id, c.hintTitle))
