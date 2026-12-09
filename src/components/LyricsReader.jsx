@@ -715,7 +715,9 @@ export default function LyricsReader({
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{article.authorName}</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                @{article.authorHandle} · {t.words(article.wordCount)} · {t.minReadLong(article.estReadMinutes)}
+                @{article.authorHandle}
+                {article.threadCount > 1 && ` · ${t.threadBadge(article.threadCount)}`} ·{' '}
+                {t.words(article.wordCount)} · {t.minReadLong(article.estReadMinutes)}
               </div>
             </div>
           </div>

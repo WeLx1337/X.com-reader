@@ -609,7 +609,16 @@ export default {
           const savedRow = await env.DB.prepare('SELECT * FROM articles WHERE id = ?')
             .bind(id)
             .first();
-          return json({ article: formatArticleRow(savedRow), resumed: false }, 201);
+          return json(
+            {
+              article: {
+                ...formatArticleRow(savedRow),
+                ...(scraped.threadCount ? { threadCount: scraped.threadCount } : {}),
+              },
+              resumed: false,
+            },
+            201
+          );
         }
 
         return json({

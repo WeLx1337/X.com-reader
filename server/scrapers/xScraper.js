@@ -534,6 +534,114 @@ function normalizeFxTweet(data, fallbackUrl, statusId) {
   };
 }
 
+function appendTweetBlocks(tweet, blocks) {
+  if (tweet.article && tweet.article.content?.blocks?.length > 0) {
+    const articleBlocks = parseDraftJsArticle(tweet.article, tweet);
+    for (const b of articleBlocks) {
+      blocks.push({ ...b, id: `b-${blocks.length}` });
+    }
+    return;
+  }
+
+  const rawText = tweet.text || tweet.raw_text?.text || '';
+  if (rawText.trim()) {
+    const stanzas = splitIntoLyricStanzas(rawText);
+    for (const s of stanzas) {
+      blocks.push({ id: `b-${blocks.length}`, ...s });
+    }
+  }
+
+  const photos = tweet.media?.photos || [];
+  for (const photo of photos) {
+    if (photo?.url) {
+      blocks.push({
+        id: `b-${blocks.length}`,
+        type: 'image',
+        src: photo.url,
+        caption: photo.altText || '',
+        text: photo.altText || 'Image from post',
+      });
+    }
+  }
+
+  if (tweet.quote?.text) {
+    const qAuthor = tweet.quote.author?.screen_name
+      ? `@${tweet.quote.author.screen_name}`
+      : tweet.quote.author?.name || 'Quoted post';
+    blocks.push({
+      id: `b-${blocks.length}`,
+      type: 'quote',
+      text: tweet.quote.text.trim(),
+      caption: `Quoted from ${qAuthor}`,
+    });
+  }
+}
+
+function normalizeFxThread(data, fallbackUrl, statusId) {
+  const rawThread = Array.isArray(data?.thread) ? data.thread : [];
+  if (rawThread.length <= 1) {
+    throw new Error('Not a multi-post thread');
+  }
+
+  // Deduplicate by tweet id while preserving chronological order
+  const seen = new Set();
+  const uniqueTweets = [];
+  for (const item of rawThread) {
+    if (!item?.id || seen.has(String(item.id))) continue;
+    seen.add(String(item.id));
+    uniqueTweets.push(item);
+  }
+
+  const rootTweet = uniqueTweets[0];
+  const rootAuthor = rootTweet.author || data.author || {};
+  const authorName = rootAuthor.name || 'X Author';
+  const authorHandle = rootAuthor.screen_name || 'unknown';
+  const authorAvatar = rootAuthor.avatar_url || '';
+  const publishedAt = rootTweet.created_at || new Date().toISOString();
+
+  // Keep only posts from the thread's author
+  const authorLower = authorHandle.toLowerCase();
+  const threadTweets = uniqueTweets.filter((t) => {
+    const handle = (t.author?.screen_name || '').toLowerCase();
+    return !handle || handle === authorLower;
+  });
+
+  if (threadTweets.length <= 1) {
+    throw new Error('Single-author thread has only 1 post');
+  }
+
+  const blocks = [];
+  for (const t of threadTweets) {
+    appendTweetBlocks(t, blocks);
+  }
+
+  if (blocks.length === 0) {
+    throw new Error('This X thread has no readable text content.');
+  }
+
+  const title =
+    rootTweet.article?.title || buildTitleFromBlocks(blocks, authorName);
+  const coverImage =
+    extractMediaUrl(rootTweet.article?.cover_media) || null;
+  const { wordCount, estReadMinutes } = computeStats(blocks);
+
+  return {
+    source: 'x',
+    sourceId: String(rootTweet.id || statusId),
+    url: rootTweet.url || fallbackUrl,
+    title,
+    authorName,
+    authorHandle,
+    authorAvatar,
+    publishedAt,
+    coverImage,
+    blocks,
+    wordCount,
+    estReadMinutes,
+    threadCount: threadTweets.length,
+  };
+}
+
 function getSyndicationToken(id) {
   return ((Number(id) / 1e15) * Math.PI)
     .toString(36)
@@ -663,7 +771,20 @@ export async function scrapeXArticle(rawUrl) {
   const { username, statusId, canonicalUrl } = parsed;
   const errors = [];
 
-  // Strategy 1: FxTwitter API (supports full X Articles + long-form notes without login)
+  // Strategy 1a: FxTwitter Thread API (unrolls multi-post threads into one unified reading view)
+  try {
+    const threadData = await fetchJsonWithTimeout(
+      `https://api.fxtwitter.com/2/thread/${statusId}`,
+      10000
+    );
+    if (Array.isArray(threadData?.thread) && threadData.thread.length > 1) {
+      return normalizeFxThread(threadData, canonicalUrl, statusId);
+    }
+  } catch {
+    // Not a thread or thread endpoint unavailable — fall through to single-post / article scrapers
+  }
+
+  // Strategy 1b: FxTwitter Status API (supports full X Articles + long-form notes without login)
   try {
     const fxData = await fetchJsonWithTimeout(
       `https://api.fxtwitter.com/${encodeURIComponent(username)}/status/${statusId}`
