@@ -1,108 +1,87 @@
 # X Reader
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-xreader--app.pages.dev-4bb892?style=flat-square)](https://xreader-app.pages.dev)
-[![Cloudflare Pages + D1](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20D1-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
-[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
-[![Manifest V3 Extension](https://img.shields.io/badge/Extension-Firefox%20%7C%20Edge%20%7C%20Chrome-5c6bc0?style=flat-square)](./extension)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
+[![Try X Reader Live](https://img.shields.io/badge/Try%20It%20Live-xreader--app.pages.dev-4bb892?style=for-the-badge)](https://xreader-app.pages.dev)
+[![Free to Use](https://img.shields.io/badge/Free%20%26%20No%20X%20Login-Required-1f473b?style=for-the-badge)](https://xreader-app.pages.dev)
+[![License: MIT](https://img.shields.io/badge/License-MIT-334155?style=for-the-badge)](./LICENSE)
 
-A calm, distraction-free web application and Manifest V3 browser extension that turns public **X.com** posts, **long-form X Articles**, and **multi-post threads** into a clean reading & audiobook-style listening experience — **no X login required**.
+**X Reader** is a free, distraction-free web app and browser extension that turns public **X.com** posts, **long-form X Articles**, and **multi-post threads** into a calm reading experience and mini audiobook—with automatic progress tracking and zero X login required.
 
-**[Try it live → https://xreader-app.pages.dev](https://xreader-app.pages.dev)**
-
----
-
-## Why I Built This
-Reading long X Articles and multi-tweet threads inside the X feed is noisy—popups, autoplay clutter, and losing your reading position every time you close a tab. **X Reader** strips away the noise, unrolls full threads into a single page, tracks your exact reading progress, and lets you listen to any post like a mini audiobook.
-
-## Key Features
-- **No-Login X Article & Thread Unroller:** Paste any public `x.com` post, thread (first, middle, or last tweet), or X Article URL—or replace `x.com` with `xreader-app.pages.dev` in any link. Uses a resilient public fallback chain (**FxTwitter Thread/Status API → X Syndication → VxTwitter**).
-- **Audiobook Voice Mode:** Spotify-lyrics-style spotlight view powered by the Web Speech API with automatic language detection, curated top voices per language, sample playback, and adjustable speed.
-- **Zero-Friction Progress Tracking:** Automatically saves your exact passage, reading stats, and completion status locally in `localStorage` for guests—and seamlessly syncs to **Cloudflare D1** when you sign in.
-- **Sign in with X (OAuth 2.0 + PKCE) & Email Auth:** Built from scratch using Web Crypto (`PBKDF2` password hashing + `S256` PKCE + `HttpOnly` sessions) with zero third-party auth SDKs.
-- **Daily Trending on X:** Automatically discovers and ranks the **Top 3 Trending X Articles** and **Top 3 Trending X Threads** daily, cached in D1 for instant loading.
-- **Full English & Arabic (RTL) Support:** Complete bilingual interface with **IBM Plex Sans Arabic** typography, automatic per-article RTL/LTR detection, and Cloudflare GeoIP (`request.cf.country`) language detection.
-- **Adaptive Ambient Themes & 600% Image Lightbox:** Samples dominant colors from each article's cover image via a CORS-safe `/api/image-proxy` and supports zoom/pan inspection for diagrams and maps.
-- **Manifest V3 Browser Extension:** Lightweight companion extension (`extension/`) for **Firefox, Microsoft Edge, and Chrome** that adds a 1-click **X Reader** button directly on X.com posts and right-click context menus.
+> **Quick URL Trick:** Replace `x.com` with `xreader-app.pages.dev` in any public X post or thread link to open it straight in reader mode.  
+> Example: [`https://xreader-app.pages.dev/naval/status/1002103360646823936`](https://xreader-app.pages.dev/naval/status/1002103360646823936)
 
 ---
 
-## Architecture
+## What X Reader Does
+
+- **Full Thread Unroller & X Article Reader**  
+  Paste any post from a public X thread (first, middle, or last tweet) or any long-form X Article—X Reader automatically collects the entire thread, inline images, and quoted posts into one clean editorial page.
+- **Pick Up Right Where You Stopped**  
+  Saves your exact reading passage, completion status, word count, and reading time automatically on your device—and syncs seamlessly across devices when you sign in.
+- **Audiobook Voice Mode**  
+  Turns any X article or thread into a synchronized audiobook with Spotify-lyrics-style paragraph highlighting, automatic language detection, curated voice actors, sample playback, and adjustable speed.
+- **Daily Trending on X**  
+  Automatically surfaces the **Top 3 Trending X Articles** and **Top 3 Trending X Threads** every day with live engagement counts—ready to read or listen in one click.
+- **Bilingual English & Arabic (RTL)**  
+  Full Arabic and English interface with **IBM Plex Sans Arabic** typography, automatic per-article RTL/LTR direction, and country-aware default language detection.
+- **Adaptive Ambient Themes & 600% Image Lightbox**  
+  Samples dominant hues from each article's banner image to build a calm high-contrast reading palette, plus a zoom-and-pan viewer for maps, charts, and diagrams.
+- **Companion Browser Extension (Firefox, Edge & Chrome)**  
+  Adds a 1-click **X Reader** button directly onto X.com posts and right-click context menus across the web ([`extension/`](./extension)).
+
+---
+
+## Engineering & Architecture
+
+Built as a full-stack edge application with zero third-party auth SDKs and sub-second global latency:
 
 ```mermaid
 flowchart LR
-  User["Browser / MV3 Extension"] --> SPA["React 19 + Vite SPA (Cloudflare Pages)"]
-  SPA --> API["Pages Functions API (worker/index.js)"]
+  User["Web App / MV3 Extension"] --> SPA["React 19 + Vite SPA (Cloudflare Pages)"]
+  SPA --> API["Edge API (Cloudflare Pages Functions)"]
   API --> D1[("Cloudflare D1 SQLite")]
-  API --> Scraper["Shared X Scraper & Thread Unroller"]
+  API --> Scraper["Multi-Source X Scraper & Thread Unroller"]
   Scraper --> FX["FxTwitter Thread & Status API"]
   Scraper --> SYN["X Syndication Fallback"]
   Scraper --> VX["VxTwitter Fallback"]
-  API --> XOAuth["X OAuth 2.0 + PKCE"]
-  API --> Proxy["/api/image-proxy (twimg.com)"]
+  API --> XOAuth["Custom X OAuth 2.0 + PKCE"]
+  API --> Proxy["CORS-Safe Image Proxy (twimg.com)"]
 ```
 
-## Project Structure
+### Technical Highlights
+- **Custom Auth from Scratch:** Web Crypto `PBKDF2` password hashing, `HttpOnly` session cookies, and full **Sign in with X (OAuth 2.0 + `S256` PKCE)** without external auth libraries.
+- **Resilient Scraping Pipeline:** Automatic fallback chain (**FxTwitter Thread/Status API → X Syndication → VxTwitter**) with DraftJS X Article parsing, thread deduplication, and per-IP rate limiting.
+- **Guest-First Persistence:** Instant `localStorage` library & reading stats for guests that automatically migrate into Cloudflare D1 upon login.
+- **Daily Edge Caching:** Trending X articles and threads are discovered, enriched with live engagement metrics, and cached per day in D1 for fast responses.
+- **Manifest V3 Extension:** Lightweight content script + context menu + popup with minimal permissions (`activeTab`, `contextMenus`) and zero user data collection.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, Vite, Custom CSS, Web Speech API, Canvas Banner Color Extraction |
+| **Edge Backend** | Cloudflare Pages Functions (Workers), Web Crypto API |
+| **Database** | Cloudflare D1 (SQLite) + local Node.js `node:sqlite` support |
+| **Authentication** | Email/Password (`PBKDF2`) + Sign in with X (`OAuth 2.0 PKCE`) |
+| **Browser Extension** | Manifest V3 (Firefox, Microsoft Edge, Google Chrome) |
+
+---
+
+## Repository Overview
 
 ```text
-├── src/                      # React 19 + Vite frontend
-│   ├── components/           # HomeView, LyricsReader, AuthModal, Avatar, ImageLightbox
-│   ├── utils/                # guestLibrary (localStorage), voiceCurator, extractBannerTheme
-│   ├── i18n.js               # English & Arabic (RTL) translations
-│   └── themes.js             # 5 ambient reading moods
-├── worker/                   # Cloudflare Pages Functions backend & D1 schema/migrations
-├── functions/api/[[path]].js # Cloudflare Pages catch-all API adapter
-├── server/                   # Local Node 24 (node:sqlite) + Express server & shared scrapers
-├── extension/                # Manifest V3 browser extension (Firefox, Edge, Chrome)
-└── public/                   # SEO files (robots.txt, sitemap.xml, favicon.svg, webmanifest)
+├── src/                      # React 19 frontend, themes, EN/AR i18n, voice curator, guest store
+├── worker/                   # Cloudflare Pages Functions API, D1 schema & SQL migrations
+├── server/scrapers/          # Shared X.com article/thread scraper & daily trending engine
+├── extension/                # Manifest V3 companion browser extension
+└── public/                   # SEO metadata, sitemap.xml, robots.txt, SVG branding
 ```
 
 ---
 
-## Local Development (Node.js 24+)
-
-```bash
-git clone https://github.com/WeLx1337/cadence-reader.git
-cd cadence-reader
-npm install
-cp .env.example .env   # Optional: add X_CLIENT_ID / X_CLIENT_SECRET for X login
-npm run dev            # Runs Vite + local Node 24 SQLite server concurrently
-```
-
-Or build and run the production bundle locally:
-```bash
-npm run build
-npm start
-# Open http://localhost:3456
-```
-
-## Deploy Your Own for \$0/Month (Cloudflare Pages + D1)
-
-1. Log in to Cloudflare and create a free D1 database:
-   ```bash
-   npx wrangler login
-   npx wrangler d1 create cadence-db
-   ```
-2. Put your `database_id` into `wrangler.toml` and initialize the schema:
-   ```bash
-   npx wrangler d1 execute cadence-db --remote --file=./worker/schema.sql
-   ```
-3. *(Optional)* Add X OAuth 2.0 secrets for **Continue with X**:
-   ```bash
-   npx wrangler pages secret put X_CLIENT_ID --project-name=xreader-app
-   npx wrangler pages secret put X_CLIENT_SECRET --project-name=xreader-app
-   ```
-4. Build and deploy:
-   ```bash
-   npm run deploy
-   ```
-
-## Load the Browser Extension Locally
-1. Open `chrome://extensions` or `edge://extensions` (or `about:debugging` in Firefox).
-2. Enable **Developer mode** and click **Load unpacked**.
-3. Select the `extension/` directory.
-
----
+## Author
+Built by **Abdullah Salem** ([@WeLx1337](https://github.com/WeLx1337)) · [xreader-app.pages.dev](https://xreader-app.pages.dev)
 
 ## License
-Distributed under the **MIT License**. See [LICENSE](./LICENSE) for details.
+MIT License — see [LICENSE](./LICENSE).
