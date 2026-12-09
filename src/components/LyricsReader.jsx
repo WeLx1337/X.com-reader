@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Avatar from './Avatar.jsx';
 import { TRANSLATIONS } from '../i18n.js';
+import { updateGuestProgress } from '../utils/guestLibrary.js';
 import {
   ArrowLeft,
   ChevronUp,
@@ -504,14 +505,30 @@ export default function LyricsReader({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mode, activeIndex, goToIndex, onBack, stopSpeech, isSpeaking, lightboxIndex]);
 
-  // Persist reading progress to SQLite automatically in BOTH modes
+  // Persist reading progress automatically in BOTH modes (cloud D1 for signed-in users, localStorage for guests)
   const persistProgress = useCallback(
     async (idx, maxIdx) => {
-      if (!user || !article.saved) return;
       const now = Date.now();
       const deltaSec = Math.max(0, Math.round((now - lastSavedRef.current.timestamp) / 1000));
       lastSavedRef.current = { index: idx, max: maxIdx, timestamp: now };
 
+      if (!user) {
+        if (!article.localSaved) return;
+        const updated = updateGuestProgress(article.id, {
+          currentBlockIndex: idx,
+          maxBlockIndex: maxIdx,
+          completed: maxIdx >= total - 1,
+          timeSpentDelta: deltaSec,
+        });
+        if (updated) {
+          onArticleUpdated(updated);
+          setSavedNotice(t.savedLocallyShort);
+          setTimeout(() => setSavedNotice(''), 1800);
+        }
+        return;
+      }
+
+      if (!article.saved) return;
       try {
         const { article: updated } = await api.updateProgress(article.id, {
           currentBlockIndex: idx,
@@ -520,22 +537,22 @@ export default function LyricsReader({
           timeSpentDelta: deltaSec,
         });
         onArticleUpdated(updated);
-        setSavedNotice('Saved');
+        setSavedNotice(t.savedShort);
         setTimeout(() => setSavedNotice(''), 1800);
       } catch {
         // Silently ignore transient save errors
       }
     },
-    [user, article.saved, article.id, total, onArticleUpdated]
+    [user, article.saved, article.localSaved, article.id, total, onArticleUpdated, t.savedShort, t.savedLocallyShort]
   );
 
   useEffect(() => {
-    if (!user || !article.saved) return;
+    if ((!user || !article.saved) && !article.localSaved) return;
     const timer = setTimeout(() => {
       persistProgress(activeIndex, maxIndex);
     }, 650);
     return () => clearTimeout(timer);
-  }, [activeIndex, maxIndex, user, article.saved, persistProgress]);
+  }, [activeIndex, maxIndex, user, article.saved, article.localSaved, persistProgress]);
 
   const progressPercent =
     total === 1 ? 100 : Math.min(100, Math.round(((maxIndex + 1) / total) * 100));

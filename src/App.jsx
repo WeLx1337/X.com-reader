@@ -3,6 +3,13 @@ import { BookHeart, LogOut, User, Globe } from 'lucide-react';
 import { api } from './api.js';
 import { THEMES } from './themes.js';
 import { TRANSLATIONS, detectInitialLang } from './i18n.js';
+import {
+  loadGuestArticles,
+  computeLibraryStats,
+  upsertGuestArticle,
+  deleteGuestArticle,
+  clearGuestArticles,
+} from './utils/guestLibrary.js';
 import HomeView from './components/HomeView.jsx';
 import LyricsReader from './components/LyricsReader.jsx';
 import AuthModal from './components/AuthModal.jsx';
@@ -87,6 +94,31 @@ export default function App() {
     }
   }, []);
 
+  const handleToggleLang = useCallback(() => {
+    setLang((prev) => {
+      const next = prev === 'ar' ? 'en' : 'ar';
+      try {
+        localStorage.setItem('xreader_lang_manual', '1');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const syncGuestLibraryToAccount = useCallback(async () => {
+    const guestItems = loadGuestArticles();
+    if (guestItems.length === 0) return;
+    for (const item of guestItems.slice(0, 10)) {
+      try {
+        await api.saveGuestArticle(item);
+      } catch {
+        // Continue syncing remaining items
+      }
+    }
+    clearGuestArticles();
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
@@ -95,18 +127,32 @@ export default function App() {
         if (typeof data?.xAuthEnabled === 'boolean') {
           setXAuthEnabled(data.xAuthEnabled);
         }
+        if (data?.suggestedLang === 'ar') {
+          try {
+            if (!localStorage.getItem('xreader_lang_manual')) {
+              setLang('ar');
+            }
+          } catch {
+            // Ignore
+          }
+        }
         if (me) {
           setUser(me);
           if (me.theme) setTheme(me.theme);
           if (me.fontFamily) setFontFamily(me.fontFamily);
           if (me.fontSize) setFontSize(me.fontSize);
+          await syncGuestLibraryToAccount();
           await loadLibrary();
+        } else {
+          const guestList = loadGuestArticles();
+          setArticles(guestList);
+          setStats(computeLibraryStats(guestList));
         }
       } finally {
         setAuthLoaded(true);
       }
     })();
-  }, [loadLibrary]);
+  }, [loadLibrary, syncGuestLibraryToAccount]);
 
   useEffect(() => {
     let active = true;
@@ -178,10 +224,25 @@ export default function App() {
       setScraping(true);
       try {
         const { article } = await api.scrape(url);
-        setActiveArticle(article);
-        if (article.source === 'x' && article.sourceId && !String(article.sourceId).startsWith('sample-')) {
-          const handle = article.authorHandle || 'i';
-          window.history.replaceState(null, '', `/${encodeURIComponent(handle)}/status/${article.sourceId}`);
+        let openedArticle = article;
+        if (!user) {
+          openedArticle = upsertGuestArticle(article);
+          const guestList = loadGuestArticles();
+          setArticles(guestList);
+          setStats(computeLibraryStats(guestList));
+        }
+        setActiveArticle(openedArticle);
+        if (
+          openedArticle.source === 'x' &&
+          openedArticle.sourceId &&
+          !String(openedArticle.sourceId).startsWith('sample-')
+        ) {
+          const handle = openedArticle.authorHandle || 'i';
+          window.history.replaceState(
+            null,
+            '',
+            `/${encodeURIComponent(handle)}/status/${openedArticle.sourceId}`
+          );
         }
         if (user) {
           loadLibrary();
@@ -224,7 +285,9 @@ export default function App() {
     if (loggedInUser.fontFamily) setFontFamily(loggedInUser.fontFamily);
     if (loggedInUser.fontSize) setFontSize(loggedInUser.fontSize);
 
-    // If user was reading a guest article, save it immediately to their new/signed-in account
+    // Sync any guest articles saved in localStorage into the signed-in account
+    await syncGuestLibraryToAccount();
+
     if (activeArticle && !activeArticle.saved) {
       try {
         const { article: savedArticle } = await api.saveGuestArticle(activeArticle);
@@ -240,12 +303,19 @@ export default function App() {
   async function handleLogout() {
     await api.logout();
     setUser(null);
-    setArticles([]);
-    setStats(EMPTY_STATS);
+    const guestList = loadGuestArticles();
+    setArticles(guestList);
+    setStats(computeLibraryStats(guestList));
     setActiveArticle(null);
   }
 
   async function handleDeleteArticle(id) {
+    if (!user) {
+      const remaining = deleteGuestArticle(id);
+      setArticles(remaining);
+      setStats(computeLibraryStats(remaining));
+      return;
+    }
     try {
       await api.deleteArticle(id);
       setArticles((prev) => prev.filter((a) => a.id !== id));
@@ -258,8 +328,13 @@ export default function App() {
   function handleArticleUpdated(updated) {
     setArticles((prev) => {
       const exists = prev.some((a) => a.id === updated.id);
-      if (!exists) return [updated, ...prev];
-      return prev.map((a) => (a.id === updated.id ? updated : a));
+      const next = exists
+        ? prev.map((a) => (a.id === updated.id ? updated : a))
+        : [updated, ...prev];
+      if (!user) {
+        setStats(computeLibraryStats(next));
+      }
+      return next;
     });
   }
 
@@ -270,6 +345,10 @@ export default function App() {
     }
     if (user) {
       await loadLibrary();
+    } else {
+      const guestList = loadGuestArticles();
+      setArticles(guestList);
+      setStats(computeLibraryStats(guestList));
     }
   }
 
@@ -299,7 +378,7 @@ export default function App() {
               <button
                 type="button"
                 className="btn btn-ghost lang-toggle-btn"
-                onClick={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+                onClick={handleToggleLang}
                 title={t.langSwitchTitle}
               >
                 <Globe size={15} />
@@ -377,7 +456,7 @@ export default function App() {
             onChangeTheme={handleChangeTheme}
             onChangeFontFamily={handleChangeFontFamily}
             onChangeFontSize={handleChangeFontSize}
-            onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+            onToggleLang={handleToggleLang}
             onBack={handleBackToHome}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
             onArticleUpdated={handleArticleUpdated}

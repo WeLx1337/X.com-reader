@@ -262,8 +262,22 @@ export default function HomeView({
         </section>
       )}
 
-      {user ? (
+      {user || articles.length > 0 ? (
         <>
+          {!user && (
+            <div className="guest-save-bar" style={{ marginTop: 22, marginBottom: 14, borderRadius: 14 }}>
+              <span>{t.guestLocalSyncBanner}</span>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ padding: '7px 14px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+                onClick={() => onOpenAuth('register')}
+              >
+                {t.syncNow}
+              </button>
+            </div>
+          )}
+
           <section className="stats-grid">
             <div className="stat-card">
               <div className="stat-label">{t.statCompleted}</div>

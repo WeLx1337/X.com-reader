@@ -4,6 +4,10 @@ import { buildDailyTrending } from '../server/scrapers/trending.js';
 const SESSION_COOKIE = 'cadence_session';
 const X_OAUTH_COOKIE = 'x_oauth_state';
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+const ARAB_COUNTRIES = new Set([
+  'SA', 'AE', 'EG', 'KW', 'QA', 'BH', 'OM', 'JO', 'LB', 'IQ',
+  'MA', 'DZ', 'TN', 'LY', 'YE', 'SD', 'PS', 'SY', 'MR', 'SO', 'DJ', 'KM',
+]);
 
 // Simple per-isolate rate limiter for /api/scrape (protects your free quota)
 const scrapeHits = new Map();
@@ -332,7 +336,13 @@ export default {
 
     // Auth endpoints
     if (pathname === '/api/auth/me' && method === 'GET') {
-      return json({ user, xAuthEnabled: Boolean(env.X_CLIENT_ID) });
+      const country = String(request.cf?.country || '').toUpperCase();
+      const suggestedLang = ARAB_COUNTRIES.has(country) ? 'ar' : 'en';
+      return json({
+        user,
+        xAuthEnabled: Boolean(env.X_CLIENT_ID),
+        suggestedLang,
+      });
     }
 
     if (pathname === '/api/auth/x' && method === 'GET') {

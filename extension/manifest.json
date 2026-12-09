@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "X Reader — Calm X.com Article & Thread Reader",
+  "name": "X Reader - X.com Article & Thread Reader",
   "short_name": "X Reader",
   "version": "1.0.0",
   "description": "Open any X.com post, thread, or article in X Reader with 1 click — distraction-free reading, saved progress, and audiobook voice mode.",
@@ -35,7 +35,10 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "xreader-app@xreader-app.pages.dev",
-      "strict_min_version": "109.0"
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   }
 }
