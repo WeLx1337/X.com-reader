@@ -61,6 +61,46 @@ function formatArticleRow(row) {
   };
 }
 
+function recordRecentRead(scraped) {
+  if (
+    !scraped ||
+    scraped.source !== 'x' ||
+    !scraped.sourceId ||
+    String(scraped.sourceId).startsWith('sample-')
+  ) {
+    return;
+  }
+  try {
+    db.prepare(
+      `INSERT INTO recent_reads (
+        source_id, url, title, author_name, author_handle,
+        word_count, est_read_minutes, thread_count
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(source_id) DO UPDATE SET
+        url = excluded.url,
+        title = excluded.title,
+        author_name = excluded.author_name,
+        author_handle = excluded.author_handle,
+        word_count = excluded.word_count,
+        est_read_minutes = excluded.est_read_minutes,
+        thread_count = excluded.thread_count,
+        read_count = recent_reads.read_count + 1,
+        last_read_at = datetime('now')`
+    ).run(
+      String(scraped.sourceId),
+      scraped.url || '',
+      scraped.title || 'Untitled',
+      scraped.authorName || 'X Author',
+      scraped.authorHandle || 'unknown',
+      Number(scraped.wordCount || 0),
+      Number(scraped.estReadMinutes || 1),
+      Number(scraped.threadCount || 1)
+    );
+  } catch {
+    // Non-fatal recent read log failure
+  }
+}
+
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'cadence-reader' });
@@ -99,6 +139,40 @@ app.get('/api/trending', async (req, res) => {
     return res.json(fresh);
   } catch {
     return res.json({ dayKey, articles: [], threads: [] });
+  }
+});
+
+// Recently opened public X reads
+app.get('/api/recent-reads', (req, res) => {
+  const rawLimit = Number(req.query?.limit || 30);
+  const limit = Math.min(50, Math.max(1, Number.isFinite(rawLimit) ? Math.round(rawLimit) : 30));
+  try {
+    const rows = db
+      .prepare(
+        `SELECT source_id, url, title, author_name, author_handle,
+                word_count, est_read_minutes, thread_count, read_count,
+                first_read_at, last_read_at
+         FROM recent_reads
+         ORDER BY last_read_at DESC
+         LIMIT ?`
+      )
+      .all(limit);
+    const reads = rows.map((r) => ({
+      sourceId: r.source_id,
+      url: r.url,
+      title: r.title,
+      authorName: r.author_name,
+      authorHandle: r.author_handle,
+      wordCount: r.word_count,
+      estReadMinutes: r.est_read_minutes,
+      threadCount: r.thread_count,
+      readCount: r.read_count,
+      firstReadAt: r.first_read_at,
+      lastReadAt: r.last_read_at,
+    }));
+    return res.json({ reads });
+  } catch {
+    return res.json({ reads: [] });
   }
 });
 
@@ -370,6 +444,7 @@ app.post('/api/scrape', async (req, res) => {
   const url = String(req.body?.url || '').trim();
   try {
     const scraped = await scrapeXArticle(url);
+    recordRecentRead(scraped);
 
     if (req.user) {
       const existing = db

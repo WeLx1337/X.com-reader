@@ -229,6 +229,75 @@ async function createSession(env, userId) {
   return token;
 }
 
+let recentReadsTableReady = false;
+
+async function ensureRecentReadsTable(env) {
+  if (!env.DB || recentReadsTableReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS recent_reads (
+      source_id TEXT PRIMARY KEY,
+      url TEXT NOT NULL,
+      title TEXT NOT NULL,
+      author_name TEXT NOT NULL,
+      author_handle TEXT NOT NULL,
+      word_count INTEGER NOT NULL DEFAULT 0,
+      est_read_minutes INTEGER NOT NULL DEFAULT 1,
+      thread_count INTEGER NOT NULL DEFAULT 1,
+      read_count INTEGER NOT NULL DEFAULT 1,
+      first_read_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_read_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`
+  ).run();
+  await env.DB.prepare(
+    'CREATE INDEX IF NOT EXISTS idx_recent_reads_last ON recent_reads(last_read_at DESC)'
+  ).run();
+  recentReadsTableReady = true;
+}
+
+async function recordRecentRead(env, scraped) {
+  if (
+    !env.DB ||
+    !scraped ||
+    scraped.source !== 'x' ||
+    !scraped.sourceId ||
+    String(scraped.sourceId).startsWith('sample-')
+  ) {
+    return;
+  }
+  try {
+    await ensureRecentReadsTable(env);
+    await env.DB.prepare(
+      `INSERT INTO recent_reads (
+        source_id, url, title, author_name, author_handle,
+        word_count, est_read_minutes, thread_count
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(source_id) DO UPDATE SET
+        url = excluded.url,
+        title = excluded.title,
+        author_name = excluded.author_name,
+        author_handle = excluded.author_handle,
+        word_count = excluded.word_count,
+        est_read_minutes = excluded.est_read_minutes,
+        thread_count = excluded.thread_count,
+        read_count = recent_reads.read_count + 1,
+        last_read_at = datetime('now')`
+    )
+      .bind(
+        String(scraped.sourceId),
+        scraped.url || '',
+        scraped.title || 'Untitled',
+        scraped.authorName || 'X Author',
+        scraped.authorHandle || 'unknown',
+        Number(scraped.wordCount || 0),
+        Number(scraped.estReadMinutes || 1),
+        Number(scraped.threadCount || 1)
+      )
+      .run();
+  } catch {
+    // Non-fatal recent read log failure
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -289,6 +358,45 @@ export default {
       return json(fresh, 200, {
         'Cache-Control': 'public, max-age=1800',
       });
+    }
+
+    if (pathname === '/api/recent-reads' && method === 'GET') {
+      const rawLimit = Number(url.searchParams.get('limit') || 30);
+      const limit = Math.min(50, Math.max(1, Number.isFinite(rawLimit) ? Math.round(rawLimit) : 30));
+      if (!env.DB) {
+        return json({ reads: [] });
+      }
+      try {
+        await ensureRecentReadsTable(env);
+        const result = await env.DB.prepare(
+          `SELECT source_id, url, title, author_name, author_handle,
+                  word_count, est_read_minutes, thread_count, read_count,
+                  first_read_at, last_read_at
+           FROM recent_reads
+           ORDER BY last_read_at DESC
+           LIMIT ?`
+        )
+          .bind(limit)
+          .all();
+        const reads = (result?.results || []).map((r) => ({
+          sourceId: r.source_id,
+          url: r.url,
+          title: r.title,
+          authorName: r.author_name,
+          authorHandle: r.author_handle,
+          wordCount: r.word_count,
+          estReadMinutes: r.est_read_minutes,
+          threadCount: r.thread_count,
+          readCount: r.read_count,
+          firstReadAt: r.first_read_at,
+          lastReadAt: r.last_read_at,
+        }));
+        return json({ reads }, 200, {
+          'Cache-Control': 'public, max-age=15',
+        });
+      } catch {
+        return json({ reads: [] });
+      }
     }
 
     if (pathname === '/api/image-proxy' && method === 'GET') {
@@ -601,6 +709,7 @@ export default {
       const targetUrl = String(body.url || '').trim();
       try {
         const scraped = await scrapeXArticle(targetUrl);
+        await recordRecentRead(env, scraped);
 
         if (user) {
           const existing = await env.DB.prepare(
